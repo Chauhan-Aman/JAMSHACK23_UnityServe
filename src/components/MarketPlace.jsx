@@ -1,8 +1,15 @@
-import React, { useContext, useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import React, { useContext, useEffect, useRef, useState } from 'react'
+import { Link, useHistory, useLocation } from 'react-router-dom'
 import ProductContext from '../context/products/ProductContext'
 import Buyitem from './Buyitem'
 import Spinner from './Spinner'
+
+const ROUTE_OPTION_MAP = {
+    '/marketplace': 'SELL',
+    '/marketplace/donate': 'DONATE',
+    '/marketplace/request': 'REQUEST',
+    '/marketplace/rent': 'RENT',
+};
 
 const MarketPlace = () => {
 
@@ -12,37 +19,49 @@ const MarketPlace = () => {
     const [loading, setLoading] = useState(false)
 
     const location = useLocation();
+    const history = useHistory();
 
     useEffect(() => {
+        if (!localStorage.getItem('token')) {
+            history.push('/login');
+            return;
+        }
         const FetchProducts = async () => {
-            if (localStorage.getItem('token')) {
-                setLoading(true)
-                await getProducts()
-                setLoading(false)
-                document.title = "UnityServe-MarketPlace";
-            }
+            setLoading(true)
+            await getProducts()
+            setLoading(false)
+            document.title = "UnityServe-MarketPlace";
         }
         FetchProducts()
-        //eslint-disable-next-line
-        loading()
         // eslint-disable-next-line
     }, [])
 
     const [search, setSearch] = useState("")
+    const isFirstSearchRun = useRef(true)
 
     useEffect(() => {
+        if (isFirstSearchRun.current) {
+            isFirstSearchRun.current = false;
+            return;
+        }
+        if (!localStorage.getItem('token')) return;
         if (search !== '') {
             searchproduct(search);
         } else {
-            setSearch([]);
+            getProducts();
         }
         //eslint-disable-next-line
-    }, [searchproduct])
+    }, [search])
 
 
     const OnChange = (e) => {
         setSearch(e.target.value)
     }
+
+    const activeOption = ROUTE_OPTION_MAP[location.pathname];
+    const filteredProducts = Array.isArray(products)
+        ? products.filter((product) => activeOption && product.Options === activeOption)
+        : [];
 
     return (
         <>
@@ -74,12 +93,12 @@ const MarketPlace = () => {
             </nav>
             <div className="container d-flex flex-wrap ">
                 <div className="d-inline-flex container justify-content-between ">
-                    {products.length === 0 ?
+                    {filteredProducts.length === 0 ?
                         <>
                             <div className='No-available-products text-center'>
                                 <div className='d-flex justify-content-center'>
                                     <h1 className='text-white mb-3 fonts-fam me-1 ms-3'>No Available Products...</h1>
-                                    {<Spinner />}
+                                    {loading && <Spinner />}
                                 </div>
                             </div>
                         </>
@@ -103,21 +122,9 @@ const MarketPlace = () => {
                         />
                     </div>
                 </div>
-                {products.map((product) => {
-                    if (product.Options === "SELL" && location.pathname === '/marketplace') {
-                        return <Buyitem key={product._id} product={product} />;
-                    }
-                    else if (product.Options === "DONATE" && location.pathname === '/marketplace/donate') {
-                        return <Buyitem key={product._id} product={product} />;
-                    }
-                    else if (product.Options === "REQUEST" && location.pathname === '/marketplace/request') {
-                        return <Buyitem key={product._id} product={product} />;
-                    }
-                    else if (product.Options === "RENT" && location.pathname === '/marketplace/rent') {
-                        return <Buyitem key={product._id} product={product} />;
-                    }
-                    return ""
-                })}
+                {filteredProducts.map((product) => (
+                    <Buyitem key={product._id} product={product} />
+                ))}
 
             </div>
         </>

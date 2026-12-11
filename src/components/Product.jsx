@@ -40,10 +40,10 @@ const Product = (props) => {
                                 <h4 className="display-7 lh-1  py-2 fs-2">Seller Name : {product.Owner_Name}</h4>
                                 <div className='social_box'>
                                     <p className="services_box_text lead fs-5 ">College : {product.College}</p>
-                                    <a className="social_box_link lead fs-5" href={`https://api.whatsapp.com/send?phone=91${product.Phone}`} target='__blank'>Contact : {product.Phone}</a>
+                                    <a className="social_box_link lead fs-5" href={`https://api.whatsapp.com/send?phone=91${product.Phone}`} target="_blank" rel="noopener noreferrer">Contact : {product.Phone}</a>
                                     <button className="social_button_link fs-5" onClick={openGmailCompose}>Email : {product.Email}</button>
                                     {product.Instagram &&
-                                        <a className="social_box_link lead fs-5" href={`https://www.instagram.com/${product.Instagram}/`} target='__blank'>Instagram : ( {product.Instagram} )</a>
+                                        <a className="social_box_link lead fs-5" href={`https://www.instagram.com/${product.Instagram}/`} target="_blank" rel="noopener noreferrer">Instagram : ( {product.Instagram} )</a>
                                     }
                                 </div>
                             </div>

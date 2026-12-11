@@ -9,7 +9,7 @@ const Buyitem = (props) => {
 
   const handleProduct = () => {
     history.push({
-      pathname: `/product/${product.Product_Name}`,
+      pathname: `/product/${encodeURIComponent(product.Product_Name)}`,
       state: { product },
     });
   }

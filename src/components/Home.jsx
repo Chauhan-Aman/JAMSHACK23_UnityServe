@@ -12,7 +12,7 @@ const Home = () => {
         <>
             <div className="homepage">
                 <div className="homepage_intro">
-                    <img src="./img/heading.png" alt="" className="homepage_intro_heading" />
+                    <img src="/img/heading.png" alt="" className="homepage_intro_heading" />
                     <p className="lead pb-4 fs-5">SEIZE THE CAMPUS MARKET: UNITE, THRIVE, AND TRANSACT WITH EASE</p>
                     {!localStorage.getItem('token') ?
                         <button type="button" className="btn btn-outline-info py-2 mx-1" id="start_button_explore" disabled>EXPLORE</button> :
@@ -94,18 +94,18 @@ const Home = () => {
                     <p className="lead fs-4">MEET THE TEAM!</p>
                 </div>
                 <div className="member py-5">
-                    <img src="./img/member1.png" alt="" className="member_img" />
+                    <img src="/img/member1.png" alt="" className="member_img" />
                     <h1 className="display-7">Aditya Gupta</h1>
                     <h1 className="display-6 member_post">Frontend-Dev</h1>
                     <p className="lead"></p>
-                    <a href="https://adityagupta.site/" target='__blank'><button type="button" className="btn btn-outline-info  start_button py-2" id="member_button">PORTFOLIO</button></a>
+                    <a href="https://adityagupta.site/" target="_blank" rel="noopener noreferrer"><button type="button" className="btn btn-outline-info  start_button py-2" id="member_button">PORTFOLIO</button></a>
                 </div>
                 <div className="member py-5">
-                    <img src="./img/member2.png" alt="" className="member_img" />
+                    <img src="/img/member2.png" alt="" className="member_img" />
                     <h1 className="display-7">Aman Chauhan</h1>
                     <h1 className="display-6 member_post">Backend-Dev</h1>
                     <p className="lead"></p>
-                    <a href="https://chauhan-aman.netlify.app/" target='__blank'><button type="button" className="btn btn-outline-info  start_button py-2" id="member_button">PORTFOLIO</button></a>
+                    <a href="https://chauhan-aman.netlify.app/" target="_blank" rel="noopener noreferrer"><button type="button" className="btn btn-outline-info  start_button py-2" id="member_button">PORTFOLIO</button></a>
                 </div>
                 {/* <div className="member py-5">
                     <img src="./img/member3.png" alt="" className="member_img" />

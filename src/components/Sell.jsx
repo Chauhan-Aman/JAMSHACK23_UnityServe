@@ -5,7 +5,13 @@ import { useHistory } from 'react-router-dom'
 
 const Sell = (props) => {
 
+    let history = useHistory()
+
     useEffect(() => {
+        if (!localStorage.getItem('token')) {
+            history.push('/login');
+            return;
+        }
         document.title = "UnityServe-Sell";
         // eslint-disable-next-line
     }, [])
@@ -13,7 +19,9 @@ const Sell = (props) => {
     const [image, SetImage] = useState("")
 
     const convertToBase64 = (e) => {
-        console.log(e);
+        if (!e.target.files || !e.target.files[0]) {
+            return;
+        }
         var reader = new FileReader();
         reader.readAsDataURL(e.target.files[0])
         reader.onload = () => {
@@ -23,8 +31,6 @@ const Sell = (props) => {
             console.log("Error: ", error)
         }
     }
-
-    let history = useHistory()
 
     const context = useContext(ProductContext);
     const { addProduct } = context
@@ -42,13 +48,13 @@ const Sell = (props) => {
         Amount: ""
     })
 
-    const handleClick = (e) => {
+    const handleClick = async (e) => {
         e.preventDefault()
         const userConfirmation = window.confirm("Do you want to Continue? - Add Product in MarketPlace ");
 
         if (userConfirmation) {
-
-            addProduct(product.Product_Name,
+            const result = await addProduct(
+                product.Product_Name,
                 product.Description, image,
                 product.Options,
                 product.Owner_Name,
@@ -60,21 +66,24 @@ const Sell = (props) => {
                 product.Amount
             )
 
-            setProduct({
-                Product_Name: "",
-                Description: "",
-                Options: "",
-                Owner_Name: "",
-                College: "",
-                Phone: "",
-                Email: "",
-                Instagram: "",
-                Address: "",
-                Amount: ""
-            })
-
-            props.showAlert("Added Successfully", "success")
-            history.push('/marketplace')
+            if (result && result.success) {
+                setProduct({
+                    Product_Name: "",
+                    Description: "",
+                    Options: "",
+                    Owner_Name: "",
+                    College: "",
+                    Phone: "",
+                    Email: "",
+                    Instagram: "",
+                    Address: "",
+                    Amount: ""
+                })
+                props.showAlert("Added Successfully", "success")
+                history.push('/marketplace')
+            } else {
+                props.showAlert(result?.error || "Failed to add product", "danger")
+            }
         }
     }
 
@@ -122,6 +131,7 @@ const Sell = (props) => {
                                         className="inputbox"
                                         onChange={onchange}
                                         value={product.Product_Name}
+                                        minLength={3}
                                         required
                                     />
                                 </div>
@@ -154,7 +164,7 @@ const Sell = (props) => {
                                 <div className="sell_product_name my-4">
                                     <label htmlFor="cars">Choose:</label>
 
-                                    <select id="cars" name='Options' className='ms-3 px-1 py-1' onChange={onchange} value={product.Options}>
+                                    <select id="cars" name='Options' className='ms-3 px-1 py-1' onChange={onchange} value={product.Options} required>
                                         <option value="">Select</option>
                                         <option value="SELL">SELL</option>
                                         <option value="REQUEST">REQUEST</option>

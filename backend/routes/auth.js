@@ -6,11 +6,26 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const fetchuser = require('../middleware/fetchuser');
 
-const JWT_SECRET = `${process.env.REACT_APP_JWT_SECRET}`;
+const getJwtSecret = () => {
+    const secret = process.env.REACT_APP_JWT_SECRET;
+    if (!secret) {
+        throw new Error('Missing REACT_APP_JWT_SECRET environment variable');
+    }
+    return secret;
+};
+
+const sanitizeUser = (user) => ({
+    _id: user._id,
+    name: user.name,
+    college: user.college,
+    email: user.email,
+    date: user.date,
+});
 
 //Route 1: Create a User using: POST "api/auth/createuser". No login required
 router.post('/createuser', [
-    body('name', 'Enter a valid Name').isLength({ min: 3 }),
+    body('name', 'Enter a valid Name').trim().isLength({ min: 3 }),
+    body('college', 'Enter a valid College').trim().notEmpty(),
     body('email', 'Enter a valid Email').isEmail(),
     body('password', 'Password must be atleast 5 characters').isLength({ min: 5 }),
 ], async (req, res) => {
@@ -47,10 +62,10 @@ router.post('/createuser', [
                 id: user.id
             }
         }
-        const authtoken = jwt.sign(data, JWT_SECRET)
+        const authtoken = jwt.sign(data, getJwtSecret())
 
         success = true
-        res.json({ user, success, authtoken })
+        res.json({ user: sanitizeUser(user), success, authtoken })
 
     } catch (error) {
         console.error(error.message);
@@ -75,7 +90,7 @@ router.post('/login', [
     const { email, password } = req.body;
 
     try {
-        let user = await  User.findOne({ email })
+        let user = await User.findOne({ email })
         if (!user) {
             success = false;
             return res.status(400).json({ success, error: "Please try to login with correct credentials" })
@@ -93,9 +108,9 @@ router.post('/login', [
             }
         }
 
-        const authtoken = jwt.sign(data,JWT_SECRET)
+        const authtoken = jwt.sign(data, getJwtSecret())
         success = true
-        res.json({ user, success, authtoken })
+        res.json({ user: sanitizeUser(user), success, authtoken })
 
     } catch (error) {
         console.error(error.message)
@@ -110,6 +125,9 @@ router.post('/getuser', fetchuser, async (req, res) => {
     try {
         let userId = req.user.id
         const user = await User.findById(userId).select('-password')
+        if (!user) {
+            return res.status(404).json({ error: "User not found" })
+        }
         res.send(user)
     } catch (error) {
         console.error(error.message)
