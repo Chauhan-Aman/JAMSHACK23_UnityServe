@@ -3,9 +3,22 @@ import ProductContext from '../context/products/ProductContext'
 import { Link } from 'react-router-dom'
 import { useHistory } from 'react-router-dom'
 
+const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+const getSavedUser = () => {
+    try {
+        const raw = localStorage.getItem('userInfo');
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+};
+
 const Sell = (props) => {
 
     let history = useHistory()
+    const savedUser = getSavedUser();
 
     useEffect(() => {
         if (!localStorage.getItem('token')) {
@@ -19,11 +32,26 @@ const Sell = (props) => {
     const [image, SetImage] = useState("")
 
     const convertToBase64 = (e) => {
-        if (!e.target.files || !e.target.files[0]) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) {
+            return;
+        }
+        if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+            if (props.showAlert) {
+                props.showAlert("Please select a PNG, JPG, or WEBP image", "danger");
+            }
+            e.target.value = "";
+            return;
+        }
+        if (file.size > MAX_IMAGE_BYTES) {
+            if (props.showAlert) {
+                props.showAlert("Image size must be 5 MB or less", "danger");
+            }
+            e.target.value = "";
             return;
         }
         var reader = new FileReader();
-        reader.readAsDataURL(e.target.files[0])
+        reader.readAsDataURL(file)
         reader.onload = () => {
             SetImage(reader.result)
         };
@@ -39,56 +67,69 @@ const Sell = (props) => {
         Product_Name: "",
         Description: "",
         Options: "",
-        Owner_Name: "",
-        College: "",
+        Owner_Name: savedUser?.name || "",
+        College: savedUser?.college || "",
         Phone: "",
-        Email: "",
+        Email: savedUser?.email || "",
         Instagram: "",
         Address: "",
         Amount: ""
     })
+
+    const [submitting, setSubmitting] = useState(false)
 
     const handleClick = async (e) => {
         e.preventDefault()
         const userConfirmation = window.confirm("Do you want to Continue? - Add Product in MarketPlace ");
 
         if (userConfirmation) {
-            const result = await addProduct(
-                product.Product_Name,
-                product.Description, image,
-                product.Options,
-                product.Owner_Name,
-                product.College,
-                product.Phone,
-                product.Email,
-                product.Instagram,
-                product.Address,
-                product.Amount
-            )
+            setSubmitting(true)
+            try {
+                const result = await addProduct(
+                    product.Product_Name,
+                    product.Description, image,
+                    product.Options,
+                    product.Owner_Name,
+                    product.College,
+                    product.Phone,
+                    product.Email,
+                    product.Instagram,
+                    product.Address,
+                    product.Amount
+                )
 
-            if (result && result.success) {
-                setProduct({
-                    Product_Name: "",
-                    Description: "",
-                    Options: "",
-                    Owner_Name: "",
-                    College: "",
-                    Phone: "",
-                    Email: "",
-                    Instagram: "",
-                    Address: "",
-                    Amount: ""
-                })
-                props.showAlert("Added Successfully", "success")
-                history.push('/marketplace')
-            } else {
-                props.showAlert(result?.error || "Failed to add product", "danger")
+                if (result && result.success) {
+                    setProduct({
+                        Product_Name: "",
+                        Description: "",
+                        Options: "",
+                        Owner_Name: "",
+                        College: "",
+                        Phone: "",
+                        Email: "",
+                        Instagram: "",
+                        Address: "",
+                        Amount: ""
+                    })
+                    SetImage("")
+                    props.showAlert("Added Successfully", "success")
+                    history.push('/marketplace')
+                } else {
+                    props.showAlert(result?.error || "Failed to add product", "danger")
+                }
+            } finally {
+                setSubmitting(false)
             }
         }
     }
 
     const onchange = (e) => {
-        setProduct({ ...product, [e.target.name]: e.target.value })
+        const { name, value } = e.target;
+        if (name === 'Options' && (value === 'DONATE' || value === 'REQUEST')) {
+            setProduct(prev => ({ ...prev, Options: value, Amount: '0' }));
+            return;
+        }
+        setProduct({ ...product, [name]: value })
     }
 
     return (
@@ -119,7 +160,8 @@ const Sell = (props) => {
                 </div>
                 <div className="sell_form mb-3">
                     <form onSubmit={handleClick} encType='multipart/form-data'>
-                        <div className="product_section mx-2">
+                        <div className="sell_sections">
+                        <div className="product_section">
                             <div className="col">
                                 <div className="sell_product_name my-4">
                                     <p className="lead">Product Name</p>
@@ -153,7 +195,7 @@ const Sell = (props) => {
                                     <p className="lead">Upload Image</p>
                                     <input
                                         type="file"
-                                        accept='.png, .jpg, .jpeg'
+                                        accept='.png, .jpg, .jpeg, .webp'
                                         alt="product image"
                                         className="inputbox"
                                         id="image_upload"
@@ -175,7 +217,7 @@ const Sell = (props) => {
                                 </div>
                             </div>
                         </div>
-                        <div className="seller_section mx-3">
+                        <div className="seller_section">
                             <div className="col">
                                 <div className="seller_name my-4">
                                     <p className="lead">Your Name</p>
@@ -260,6 +302,7 @@ const Sell = (props) => {
                                 </div>
                             </div>
                         </div>
+                        </div>
                         <div className="submit mt-3">
                             <input
                                 type="text"
@@ -271,7 +314,9 @@ const Sell = (props) => {
                                 value={product.Amount}
                                 required
                             />
-                            <button type="submit" className="btn btn-outline-info text-xs my-1" id="submit_button">SELL</button>
+                            <button type="submit" className="btn btn-outline-info text-xs my-1" id="submit_button" disabled={submitting}>
+                                {submitting ? "SUBMITTING..." : "SELL"}
+                            </button>
                         </div>
 
                     </form>

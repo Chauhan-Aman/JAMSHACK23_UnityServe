@@ -45,11 +45,14 @@ const MarketPlace = () => {
             return;
         }
         if (!localStorage.getItem('token')) return;
-        if (search !== '') {
-            searchproduct(search);
-        } else {
-            getProducts();
-        }
+        const timer = setTimeout(() => {
+            if (search.trim() !== '') {
+                searchproduct(search.trim());
+            } else {
+                getProducts();
+            }
+        }, 300);
+        return () => clearTimeout(timer);
         //eslint-disable-next-line
     }, [search])
 
@@ -97,7 +100,9 @@ const MarketPlace = () => {
                         <>
                             <div className='No-available-products text-center'>
                                 <div className='d-flex justify-content-center'>
-                                    <h1 className='text-white mb-3 fonts-fam me-1 ms-3'>No Available Products...</h1>
+                                    <h1 className='text-white mb-3 fonts-fam me-1 ms-3'>
+                                        {search.trim() ? `No products matching "${search.trim()}"...` : 'No Available Products...'}
+                                    </h1>
                                     {loading && <Spinner />}
                                 </div>
                             </div>

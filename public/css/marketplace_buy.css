@@ -126,8 +126,8 @@ body {
     border: 2px solid #72B044;
     border-radius: 20px;
     color: white;
-    height: 81vh!important;
-
+    min-height: 430px;
+    height: 100%;
 }
 
 #innercard2{
@@ -135,7 +135,8 @@ body {
     border: 2px solid #72B044;
     border-radius: 20px;
     color: white;
-    height: 85vh!important;
+    min-height: 430px;
+    height: 100%;
 }
 
 #buy_button {
@@ -153,7 +154,7 @@ body {
 
 .product_image {
     width: 100%;
-    min-height: 12rem;
+    height: 12rem;
     object-fit: cover;
     border: none;
     border-radius: 9px;
@@ -170,19 +171,20 @@ body {
 }
 
 .buy-custom-css{
-    height: 750px!important;
-    width: 1000px!important;
+    max-width: 1000px;
+    width: 100%;
 }
 
 .height-cus{
-    min-height: 190px!important;
+    min-height: 72px !important;
+    word-break: break-word;
 }
 
 .No-available-products{
-    height: 60vh;
-    width: 50vw;
+    min-height: 45vh;
+    width: 100%;
     display: flex;
     margin: auto;
-    justify-content: end!important;
-    align-items: center!important;
+    justify-content: center !important;
+    align-items: center !important;
 }

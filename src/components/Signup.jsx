@@ -10,6 +10,7 @@ const Signup = (props) => {
     }, [])
 
     const [credentials, setCredentials] = useState({ name: "", college: "", email: "", password: "" ,cpassword:""})
+    const [submitting, setSubmitting] = useState(false)
     let history = useHistory()
 
     const host = process.env.REACT_APP_API_URL || "http://localhost:8000";
@@ -21,6 +22,7 @@ const Signup = (props) => {
             props.showAlert("Passwords do not match", "danger")
             return
         }
+        setSubmitting(true)
         try {
             const response = await fetch(`${host}/api/auth/createuser`, {
                 method: 'POST',
@@ -41,6 +43,8 @@ const Signup = (props) => {
             }
         } catch (error) {
             props.showAlert("Unable to connect to server", "danger")
+        } finally {
+            setSubmitting(false)
         }
     }
 
@@ -80,7 +84,9 @@ const Signup = (props) => {
                                 <p className="loginbox_form_boxheading">Confirm Password</p>
                                 <input type="password" name="cpassword" id="cpassword" placeholder="PASSWORD" className="inputbox" onChange={onChange} value={credentials.cpassword} minLength={5} required />
                             </div>
-                            <button type="submit" className="btn btn-outline-info text-xs my-1" id="start_button_login">SIGN UP</button>
+                            <button type="submit" className="btn btn-outline-info text-xs my-1" id="start_button_login" disabled={submitting}>
+                                {submitting ? "CREATING ACCOUNT..." : "SIGN UP"}
+                            </button>
                         </form>
                     </div>
                     <div className="signup_prompt my-1">

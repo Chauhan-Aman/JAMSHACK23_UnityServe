@@ -124,10 +124,21 @@ body {
     z-index: -1;
 }
 
+.sell_page {
+    padding: 0 1rem 2rem;
+}
+
 .sell_heading{
     text-align: center;
     color: white;
-    margin-top: -4rem !important;
+    margin-top: 0 !important;
+}
+
+.sell_sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 1.5rem;
+    align-items: stretch;
 }
 
 .product_section{
@@ -136,8 +147,8 @@ body {
     text-align: center;
     border: 2px solid #72B044;
     border-radius: 20px;
-    width: 47%;
-    display: inline-block; 
+    width: 100%;
+    padding: 0 1rem;
 }
 .seller_section{
     background-color: #1c1c1c;
@@ -145,8 +156,8 @@ body {
     text-align: center;
     border: 2px solid #72B044;
     border-radius: 20px;
-    width: 47%;
-    display: inline-block;
+    width: 100%;
+    padding: 0 1rem;
 }
 .lead{
     margin-bottom: 0px !important;
@@ -156,8 +167,9 @@ body {
     border: 1px solid #72B044;
     border-radius: 5px;
     padding: 6px;
-    width: 300px;
+    width: min(100%, 300px);
     background-color: #353535;
+    color: white;
 }
 #image_upload{
     border: 0px !important;
@@ -169,20 +181,23 @@ body {
 }
 #product_description{
     max-height: 190px;
-    min-height: 190px;
-    width: 400px !important;
+    min-height: 140px;
+    width: min(100%, 400px) !important;
 }
 #product_name{
-    width: 200px !important;
+    width: min(100%, 260px) !important;
 }
 .submit{
-    text-align: end;
-    margin-inline-end: 50px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
 }
 
 .Amount{
     padding: 8.5px 10px 12.5px 10px!important;
-    width: 140px;
+    width: min(100%, 160px);
 }
 
 #submit_button{

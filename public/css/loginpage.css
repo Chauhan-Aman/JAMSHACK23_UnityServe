@@ -70,7 +70,8 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 720px;
+    min-height: calc(100vh - 110px);
+    padding: 1.5rem 1rem 3rem;
 }
 
 .loginpage_logo {
@@ -80,22 +81,12 @@ body {
 .loginbox {
     color: white;
     background-color: #1c1c1c;
-    width: 32% !important;
+    width: min(92%, 440px) !important;
     border: 3px solid #72b044;
     border-radius: 20px;
     text-align: center;
-}
-
-@media screen and (max-width:1000px) {
-    .loginbox {
-        width: 60% !important;
-    }
-}
-
-@media screen and (max-width:600px) {
-    .loginbox {
-        width: 80% !important;
-    }
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
 }
 
 .loginbox_content_heading {
@@ -132,7 +123,7 @@ input::placeholder {
     background-color: #111111;
     border-radius: 5px;
     padding: 7px;
-    width: 55%;
+    width: min(90%, 320px);
     color: white;
 }
 

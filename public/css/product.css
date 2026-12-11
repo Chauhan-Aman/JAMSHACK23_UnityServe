@@ -117,7 +117,7 @@ body {
 }
 
 .seller_box {
-    width: 59vw !important;
+    width: 100% !important;
 }
 
 
@@ -146,15 +146,16 @@ body {
 }
 
 .product_image-cus {
-    width: 300px !important;
-    height: 300px !important;
+    width: 100% !important;
+    max-width: 300px;
+    height: 260px !important;
     object-fit: cover;
     border: none;
     border-radius: 9px;
 }
 
 .wh-owner {
-    width: 50vw !important;
+    width: 100% !important;
 }
 
 .social_box {
@@ -187,7 +188,9 @@ body {
 }
 
 .buy-prod-page {
-    display: block !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
     width: 200px !important;
     margin: 0px auto !important;
     font-size: 1.2rem !important;
@@ -203,8 +206,8 @@ body {
 }
 
 .No-available-my-products {
-    height: 70vh;
-    width: 80vh;
+    min-height: 55vh;
+    width: min(92%, 600px);
     display: flex;
     flex-direction: column;
     justify-content: center;
