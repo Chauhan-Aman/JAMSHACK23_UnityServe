@@ -12,6 +12,7 @@ import MyProducts from './components/MyProducts'
 
 import {
   BrowserRouter as Router,
+  Redirect,
   Switch,
   Route,
 } from "react-router-dom";
@@ -48,6 +49,7 @@ function App() {
           <Route exact path="/marketplace/sell">< Sell showAlert={showAlert} /></Route>
           <Route path="/product/:productName" ><ProductPage /></Route>
           <Route exact path="/myproducts" ><MyProducts showAlert={showAlert}/></Route>
+          <Route path="*"><Redirect to="/" /></Route>
         </Switch>
       </Router>
 

@@ -12,26 +12,30 @@ const Login = (props) => {
     const [credentials, setCredentials] = useState({ email: "", password: "" })
     let history = useHistory()
 
+    const host = process.env.REACT_APP_API_URL || "http://localhost:8000";
+
     const handleSubmit = async (e) => {
         e.preventDefault();
-        const response = await fetch("http://localhost:8000/api/auth/login", {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ email: credentials.email, password: credentials.password }),
-        })
-        const json = await response.json();
-        // console.log(json)
-        if (json.success) {
-            localStorage.setItem("userInfo", JSON.stringify(json.user));
-            // console.log(JSON.stringify(json.user))
-            localStorage.setItem('token', json.authtoken)
-            history.push('/')
-            props.showAlert("Logged in Successfully", "success")
-        }
-        else {
-            props.showAlert("Invalid Credentials", "danger")
+        try {
+            const response = await fetch(`${host}/api/auth/login`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ email: credentials.email, password: credentials.password }),
+            })
+            const json = await response.json();
+            if (response.ok && json.success) {
+                localStorage.setItem("userInfo", JSON.stringify(json.user));
+                localStorage.setItem('token', json.authtoken)
+                history.push('/')
+                props.showAlert("Logged in Successfully", "success")
+            }
+            else {
+                props.showAlert(json.error || json.errors?.[0]?.msg || "Invalid Credentials", "danger")
+            }
+        } catch (error) {
+            props.showAlert("Unable to connect to server", "danger")
         }
     }
 
@@ -53,11 +57,11 @@ const Login = (props) => {
                         <form onSubmit={handleSubmit}>
                             <div className="loginbox_form_username my-4">
                                 <p className="loginbox_form_boxheading">Email ID</p>
-                                <input type="email" name="email" id="email" placeholder="COLLEGE EMAIL ID" className="inputbox" onChange={onChange} value={credentials.email} />
+                                <input type="email" name="email" id="email" placeholder="COLLEGE EMAIL ID" className="inputbox" onChange={onChange} value={credentials.email} required />
                             </div>
                             <div className="loginbox_form_username my-4">
                                 <p className="loginbox_form_boxheading">Password</p>
-                                <input type="password" name="password" id="password" placeholder="PASSWORD" className="inputbox" onChange={onChange} value={credentials.password} />
+                                <input type="password" name="password" id="password" placeholder="PASSWORD" className="inputbox" onChange={onChange} value={credentials.password} required />
                             </div>
                             <button type="submit" className="btn btn-outline-info text-xs my-1" id="start_button_login">LOGIN</button>
                         </form>

@@ -1,8 +1,11 @@
 const express = require('express')
+const mongoose = require('mongoose')
 const router = express.Router()
 const Product = require('../models/Product')
 const fetchuser = require('../middleware/fetchuser')
 const { body, validationResult } = require('express-validator')
+
+const VALID_OPTIONS = ['SELL', 'REQUEST', 'DONATE', 'RENT']
 
 // Route1: Get all Selling items using: GET "/api/product/fetchallproducts" . Login required(UserSpecific)
 router.get('/fetchuserproducts', fetchuser, async (req, res) => {
@@ -28,10 +31,15 @@ router.get('/fetchallproducts', async (req, res) => {
 
 //Route2: Add new product in buy section using: POST "/api/product/addproduct". Login required
 router.post('/addproduct', fetchuser, [
-    body('Product_Name', 'Enter a valid title').isLength({ min: 3 }),
-    body('Description', 'Atmost 200 characters').isLength({ max: 200 }),
+    body('Product_Name', 'Enter a valid title').trim().isLength({ min: 3 }),
+    body('Description', 'Description must be between 1 and 200 characters').trim().isLength({ min: 1, max: 200 }),
+    body('Options', 'Choose a valid option').isIn(VALID_OPTIONS),
+    body('Owner_Name', 'Enter owner name').trim().notEmpty(),
+    body('College', 'Enter college name').trim().notEmpty(),
     body('Phone', 'Must be a 10-digit number').isNumeric().isLength({ min: 10, max: 10 }),
-    body('Email', 'Enter a valid email').isEmail()
+    body('Email', 'Enter a valid email').isEmail(),
+    body('Address', 'Enter an address').trim().notEmpty(),
+    body('Amount', 'Enter an amount').notEmpty()
 ], async (req, res) => {
 
     try {
@@ -53,11 +61,15 @@ router.post('/addproduct', fetchuser, [
     }
 })
 
-//Route3: Search product in buy section using: GET "/api/product/searchproduct". Login required
+//Route3: Search product in buy section using: GET "/api/product/search". Login required
 router.get("/search", fetchuser, async (req, res) => {
     try {
         const { product } = req.query
-        const products = await Product.find({ Product_Name: { $regex: product, $options: 'i' } }) // regex- for case-sensitive
+        if (!product || typeof product !== 'string') {
+            return res.json([])
+        }
+        const escaped = product.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        const products = await Product.find({ Product_Name: { $regex: escaped, $options: 'i' } })
         res.json(products)
     } catch (error) {
         console.error(error.message)
@@ -68,17 +80,26 @@ router.get("/search", fetchuser, async (req, res) => {
 //Route4: update a product in myproducts section using PUT "/api/product/updateproduct". Login required
 router.put('/updateproduct/:id', fetchuser, async (req, res) => {
 
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+        return res.status(400).send("Invalid Product ID")
+    }
+
     const { Options, Amount } = req.body;
 
     try {
         const newProduct = {};
-        if (Options) { newProduct.Options = Options }
-        if (Amount) { newProduct.Amount = Amount }
+        if (Options !== undefined) {
+            if (!VALID_OPTIONS.includes(Options)) {
+                return res.status(400).json({ error: "Invalid option" })
+            }
+            newProduct.Options = Options
+        }
+        if (Amount !== undefined) { newProduct.Amount = Amount }
 
         let product = await Product.findById(req.params.id)
-        if (!product) { return res.json(404).send("Not Found") }
+        if (!product) { return res.status(404).send("Not Found") }
 
-        if (product.user.toString() !== req.user.id) {
+        if (!product.user || product.user.toString() !== req.user.id) {
             return res.status(401).send("Not Allowed-This is Not Your Product");
         }
 
@@ -93,11 +114,14 @@ router.put('/updateproduct/:id', fetchuser, async (req, res) => {
 
 //Route5: Delete a product in myproducts section using: DELETE "/api/product/deleteproduct". Login required
 router.delete("/deleteproduct/:id", fetchuser, async (req, res) => {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+        return res.status(400).send("Invalid Product ID")
+    }
     try {
         let product = await Product.findById(req.params.id)
         if (!product) { return res.status(404).send("Not Found") }
 
-        if (product.user.toString() !== req.user.id) {
+        if (!product.user || product.user.toString() !== req.user.id) {
             return res.status(401).send("Not Allowed-This is Not Your Product");
         }
 

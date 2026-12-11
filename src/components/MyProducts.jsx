@@ -4,13 +4,18 @@ import MyProductItem from './MyProductItem';
 import Spinner from './Spinner'
 import { useHistory } from 'react-router-dom';
 
-const MyProducts = () => {
+const MyProducts = (props) => {
     const context = useContext(ProductContext);
     const { products, getUserProducts } = context;
 
     const [loading, setLoading] = useState(false)
+    const history = useHistory()
 
     useEffect(() => {
+        if (!localStorage.getItem('token')) {
+            history.push('/login');
+            return;
+        }
         const fetchData = async () => {
             setLoading(true);
             await getUserProducts();
@@ -18,11 +23,8 @@ const MyProducts = () => {
             document.title = "UnityServe-MyProducts";
         };
         fetchData();
-        console.log(products)
         //eslint-disable-next-line
     }, []);
-
-    const history = useHistory()
 
     const handleAddProduct = () => {
         history.push('/marketplace/sell')
@@ -40,7 +42,7 @@ const MyProducts = () => {
                     </div>
                 </>
                 : products.map(product => (
-                    <MyProductItem key={product._id} product={product} />
+                    <MyProductItem key={product._id} product={product} showAlert={props.showAlert} />
                 ))
             }
         </div>

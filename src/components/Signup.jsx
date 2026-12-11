@@ -1,4 +1,5 @@
-import React, { useState,useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { useHistory } from 'react-router-dom/cjs/react-router-dom'
 
 const Signup = (props) => {
@@ -11,26 +12,35 @@ const Signup = (props) => {
     const [credentials, setCredentials] = useState({ name: "", college: "", email: "", password: "" ,cpassword:""})
     let history = useHistory()
 
+    const host = process.env.REACT_APP_API_URL || "http://localhost:8000";
+
     const handleSubmit = async (e) => {
         e.preventDefault()
-        const { name, college, email, password } = credentials
-        const response = await fetch("http://localhost:8000/api/auth/createuser", {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ name, college, email, password })
-        })
-        const json = await response.json();
-        console.log(json)
-        if (json.success) {
-            localStorage.setItem("userInfo",JSON.stringify(json.user));
-            localStorage.setItem('token', json.authtoken)
-            history.push('/')
-            props.showAlert("Account Created Successfully", "success")
+        const { name, college, email, password, cpassword } = credentials
+        if (password !== cpassword) {
+            props.showAlert("Passwords do not match", "danger")
+            return
         }
-        else {
-            props.showAlert("Invalid Credentials", "danger")
+        try {
+            const response = await fetch(`${host}/api/auth/createuser`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ name, college, email, password })
+            })
+            const json = await response.json();
+            if (response.ok && json.success) {
+                localStorage.setItem("userInfo", JSON.stringify(json.user));
+                localStorage.setItem('token', json.authtoken)
+                history.push('/')
+                props.showAlert("Account Created Successfully", "success")
+            }
+            else {
+                props.showAlert(json.error || json.errors?.[0]?.msg || "Invalid Credentials", "danger")
+            }
+        } catch (error) {
+            props.showAlert("Unable to connect to server", "danger")
         }
     }
 
@@ -52,29 +62,29 @@ const Signup = (props) => {
                         <form onSubmit={handleSubmit}>
                             <div className="loginbox_form_username my-4">
                                 <p className="loginbox_form_boxheading">Username</p>
-                                <input type="text" name="name" id="college" placeholder="YOUR NAME" className="inputbox" onChange={onChange} />
+                                <input type="text" name="name" id="name" placeholder="YOUR NAME" className="inputbox" onChange={onChange} value={credentials.name} minLength={3} required />
                             </div>
                             <div className="loginbox_form_username my-4">
                                 <p className="loginbox_form_boxheading">College</p>
-                                <input type="text" name="college" id="college" placeholder="COLLEGE NAME" className="inputbox" onChange={onChange} />
+                                <input type="text" name="college" id="college" placeholder="COLLEGE NAME" className="inputbox" onChange={onChange} value={credentials.college} required />
                             </div>
                             <div className="loginbox_form_username my-4">
                                 <p className="loginbox_form_boxheading">Email ID</p>
-                                <input type="email" name="email" id="email" placeholder="COLLEGE EMAIL ID" className="inputbox" onChange={onChange} />
+                                <input type="email" name="email" id="email" placeholder="COLLEGE EMAIL ID" className="inputbox" onChange={onChange} value={credentials.email} required />
                             </div>
                             <div className="loginbox_form_username my-4">
                                 <p className="loginbox_form_boxheading">Password</p>
-                                <input type="password" name="password" id="password" placeholder="PASSWORD" className="inputbox" onChange={onChange} minLength={5} required />
+                                <input type="password" name="password" id="password" placeholder="PASSWORD" className="inputbox" onChange={onChange} value={credentials.password} minLength={5} required />
                             </div>
                             <div className="loginbox_form_username my-4">
                                 <p className="loginbox_form_boxheading">Confirm Password</p>
-                                <input type="password" name="cpassword" id="password" placeholder="PASSWORD" className="inputbox" onChange={onChange} minLength={5} required />
+                                <input type="password" name="cpassword" id="cpassword" placeholder="PASSWORD" className="inputbox" onChange={onChange} value={credentials.cpassword} minLength={5} required />
                             </div>
                             <button type="submit" className="btn btn-outline-info text-xs my-1" id="start_button_login">SIGN UP</button>
                         </form>
                     </div>
                     <div className="signup_prompt my-1">
-                        <p>Already have an account? <a href="loginpage.html" className="signup_button">LOG IN</a></p>
+                        <p>Already have an account? <Link to="/login" className="signup_button">LOG IN</Link></p>
                     </div>
 
                 </div>

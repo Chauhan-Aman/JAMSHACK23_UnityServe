@@ -9,6 +9,7 @@ const Navbar = (props) => {
 
     const handleLogout = () => {
         localStorage.removeItem('token')
+        localStorage.removeItem('userInfo')
         history.push('/login')
         props.showAlert("Logged out Successfully", "success")
     }
@@ -23,7 +24,8 @@ const Navbar = (props) => {
             || location.pathname === '/marketplace/request'
             || location.pathname === '/myproducts'
             || location.pathname === '/login'
-            || location.pathname === 'signup'
+            || location.pathname === '/signup'
+            || location.pathname.startsWith('/product/')
         ) {
             setShowButtons(false);
         } else {
@@ -38,7 +40,7 @@ const Navbar = (props) => {
             <div className="bgCover1 bg-fixed"></div>
             <nav className="navbar navbar-expand-lg py-2">
                 <div className="navbar_everything container-fluid mx-5">
-                    <img src="./img/logo_nobg.png" alt="" id="navbar_logo" className=" rounded-full pt-1" />
+                    <img src="/img/logo_nobg.png" alt="" id="navbar_logo" className=" rounded-full pt-1" />
                     <h2 className="name_nav pt-1 mx-3">UNITYSERVE</h2>
                     <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown"
                         aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,12 +73,12 @@ const Navbar = (props) => {
                             <li className="nav-item px-2">
                                 {
                                     !token ?
-                                        <Link className="nav-link" to="/login" id={`${location.pathname === "/login" ? "current" : ""}`} style={{ Cursor: "not-allowed" }}>MARKETPLACE</Link>
+                                        <Link className="nav-link" to="/login" id={`${location.pathname === "/login" ? "current" : ""}`} style={{ cursor: "not-allowed" }}>MARKETPLACE</Link>
                                         :
-                                        <Link className="nav-link" to="/marketplace" id={`${(location.pathname === "/marketplace") ? "current" : ""}`} style={{ Cursor: "pointer" }}>MARKETPLACE</Link>
+                                        <Link className="nav-link" to="/marketplace" id={`${(location.pathname === "/marketplace") ? "current" : ""}`} style={{ cursor: "pointer" }}>MARKETPLACE</Link>
                                 }
                             </li>
-                            <div className="nav-item mx-2">
+                            <li className="nav-item mx-2">
                                 {
                                     !token ?
                                         <form className="d-flex" role="search">
@@ -85,7 +87,7 @@ const Navbar = (props) => {
                                         :
                                         <button className="btn btn-outline-info text-xs" id="start_button" onClick={handleLogout}>Logout</button>
                                 }
-                            </div>
+                            </li>
 
                         </ul>
                     </div>
