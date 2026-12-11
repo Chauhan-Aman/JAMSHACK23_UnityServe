@@ -1,70 +1,57 @@
-# Getting Started with Create React App
+# UnityServe
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Campus-centric marketplace for students to buy, sell, rent, donate, and request products within their college community.
+
+## Tech Stack
+
+- **Frontend**: React 18, React Router v5, Bootstrap 5 (CDN)
+- **Backend**: Node.js, Express, Mongoose, JWT authentication, `bcryptjs`, `express-validator`, `helmet`, `express-rate-limit`
+- **Database**: MongoDB
+
+## Prerequisites
+
+- Node.js `>= 22` (verified on `v24.19.0`)
+- Docker Desktop (or a local/Atlas MongoDB instance)
+
+## Local Setup
+
+1. **Install dependencies** for both frontend and backend:
+   ```bash
+   npm run install:all
+   ```
+
+2. **Configure environment variables**:
+   Copy `.env.example` to `.env` in the repository root and set your values:
+   ```env
+   REACT_APP_MONGO_URL=mongodb://127.0.0.1:27017/unityserve
+   REACT_APP_PORT=8000
+   REACT_APP_JWT_SECRET=replace-with-a-secure-random-secret
+   ```
+   Optional frontend override: `REACT_APP_API_URL` (defaults to `http://localhost:8000`).
+
+3. **Start local MongoDB** (via Docker Compose):
+   ```bash
+   npm run db:up
+   ```
+   Stop the container later with `npm run db:down`.
+
+4. **Run frontend and backend together**:
+   ```bash
+   npm run both
+   ```
+   - Frontend: `http://localhost:3000` (override with `PORT=3001` if port `3000` is in use)
+   - Backend API: `http://localhost:8000` (health check at `GET /api/health`)
 
 ## Available Scripts
 
-In the project directory, you can run:
-
-### `npm start`
-
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
-
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
-
-### `npm test`
-
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+| Script | Description |
+| :--- | :--- |
+| `npm run install:all` | Install root frontend and `backend/` dependencies |
+| `npm run db:up` | Start local `mongo:7` Docker container on port `27017` |
+| `npm run db:down` | Stop local MongoDB container |
+| `npm run both` | Run React dev server and Express `nodemon` server concurrently |
+| `npm start` | Run React frontend dev server only |
+| `npm run build` | Build production React bundle into `build/` |
+| `npm test` | Run React Testing Library unit tests |
+| `npm run test:backend` | Run backend API integration tests against MongoDB |
+| `npm --prefix backend start` | Run backend server with `nodemon` |
