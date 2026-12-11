@@ -3,9 +3,22 @@ import ProductContext from '../context/products/ProductContext'
 import { Link } from 'react-router-dom'
 import { useHistory } from 'react-router-dom'
 
+const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+const getSavedUser = () => {
+    try {
+        const raw = localStorage.getItem('userInfo');
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+};
+
 const Sell = (props) => {
 
     let history = useHistory()
+    const savedUser = getSavedUser();
 
     useEffect(() => {
         if (!localStorage.getItem('token')) {
@@ -19,11 +32,26 @@ const Sell = (props) => {
     const [image, SetImage] = useState("")
 
     const convertToBase64 = (e) => {
-        if (!e.target.files || !e.target.files[0]) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) {
+            return;
+        }
+        if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+            if (props.showAlert) {
+                props.showAlert("Please select a PNG, JPG, or WEBP image", "danger");
+            }
+            e.target.value = "";
+            return;
+        }
+        if (file.size > MAX_IMAGE_BYTES) {
+            if (props.showAlert) {
+                props.showAlert("Image size must be 5 MB or less", "danger");
+            }
+            e.target.value = "";
             return;
         }
         var reader = new FileReader();
-        reader.readAsDataURL(e.target.files[0])
+        reader.readAsDataURL(file)
         reader.onload = () => {
             SetImage(reader.result)
         };
@@ -39,10 +67,10 @@ const Sell = (props) => {
         Product_Name: "",
         Description: "",
         Options: "",
-        Owner_Name: "",
-        College: "",
+        Owner_Name: savedUser?.name || "",
+        College: savedUser?.college || "",
         Phone: "",
-        Email: "",
+        Email: savedUser?.email || "",
         Instagram: "",
         Address: "",
         Amount: ""
@@ -79,6 +107,7 @@ const Sell = (props) => {
                     Address: "",
                     Amount: ""
                 })
+                SetImage("")
                 props.showAlert("Added Successfully", "success")
                 history.push('/marketplace')
             } else {
@@ -88,7 +117,12 @@ const Sell = (props) => {
     }
 
     const onchange = (e) => {
-        setProduct({ ...product, [e.target.name]: e.target.value })
+        const { name, value } = e.target;
+        if (name === 'Options' && (value === 'DONATE' || value === 'REQUEST')) {
+            setProduct(prev => ({ ...prev, Options: value, Amount: '0' }));
+            return;
+        }
+        setProduct({ ...product, [name]: value })
     }
 
     return (

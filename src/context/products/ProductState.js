@@ -91,27 +91,28 @@ const ProductState = (props) => {
     }
 
     //Update Product
-    const updateProduct = async (id, Options, Amount) => {
+    const updateProduct = async (id, updates) => {
         try {
+            const payload = typeof updates === 'object' ? updates : { Options: updates }
             const response = await fetch(`${host}/api/product/updateproduct/${id}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
                     'auth-token': localStorage.getItem('token') || ''
                 },
-                body: JSON.stringify({ Options, Amount })
+                body: JSON.stringify(payload)
             })
-            if (!response.ok) {
-                return false
+            const data = await response.json()
+            if (!response.ok || !data || !data.product) {
+                return { success: false, error: data?.error || "Failed to update product" }
             }
-            await response.json()
             setProducts(prev => prev.map((product) =>
-                product._id === id ? { ...product, Options, Amount } : product
+                product._id === id ? data.product : product
             ))
-            return true
+            return { success: true, product: data.product }
         } catch (error) {
             console.error('Error updating product:', error)
-            return false
+            return { success: false, error: "Unable to connect to server" }
         }
     }
 

@@ -22,7 +22,7 @@ const Product = (props) => {
                         <div className="product_box card-cover overflow-hidden  rounded-4 mx-3 ">
                             <div className="d-flex flex-column h-100 p-4 text-shadow-1 text-center justify-content-center align-items-center" id="innercard1">
                                 <h4 className="display-7 lh-1 fw-bold py-2 mb-3 fs-1">{product.Product_Name}</h4>
-                                <img src={product.image} alt="" className="product_image-cus" />
+                                <img src={product.image || '/img/logo_nobg.png'} alt={product.Product_Name} className="product_image-cus" />
                                 <p className="services_box_text lead mt-3 fs-5 ">{product.Description}</p>
                                 {
                                     (product.Options === "SELL" || product.Options === "RENT") ? (
@@ -40,6 +40,9 @@ const Product = (props) => {
                                 <h4 className="display-7 lh-1  py-2 fs-2">Seller Name : {product.Owner_Name}</h4>
                                 <div className='social_box'>
                                     <p className="services_box_text lead fs-5 ">College : {product.College}</p>
+                                    {product.Address &&
+                                        <p className="services_box_text lead fs-5 ">Location : {product.Address}</p>
+                                    }
                                     <a className="social_box_link lead fs-5" href={`https://api.whatsapp.com/send?phone=91${product.Phone}`} target="_blank" rel="noopener noreferrer">Contact : {product.Phone}</a>
                                     <button className="social_button_link fs-5" onClick={openGmailCompose}>Email : {product.Email}</button>
                                     {product.Instagram &&
@@ -49,10 +52,18 @@ const Product = (props) => {
                             </div>
                             <p className="services_box_text lead fs-5 text-white mt-3 text-center">To get in Touch with Seller - Contact Socials</p>
                             <div className='mt-4 buy-prod-page'>
-                                {product.Options === "SELL" && <button type="button" className="btn btn-outline-info text-xs buy-prod-page" id="buy_button" disabled>BUY NOW</button>}
-                                {product.Options === "RENT" && <button type="button" className="btn btn-outline-info text-xs buy-prod-page" id="buy_button" disabled>GET NOW</button>}
-                                {product.Options === "DONATE" && <button type="button" className="btn btn-outline-info text-xs buy-prod-page" id="buy_button" disabled>GET NOW</button>}
-                                {product.Options === "REQUEST" && <button type="button" className="btn btn-outline-info text-xs buy-prod-page" id="buy_button" disabled>FULFILL NOW</button>}
+                                <a
+                                    href={product.Phone ? `https://api.whatsapp.com/send?phone=91${product.Phone}` : `mailto:${product.Email}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="btn btn-outline-info text-xs buy-prod-page d-flex align-items-center justify-content-center text-decoration-none"
+                                    id="buy_button"
+                                >
+                                    {product.Options === "SELL" && "BUY NOW"}
+                                    {product.Options === "RENT" && "RENT NOW"}
+                                    {product.Options === "DONATE" && "CLAIM NOW"}
+                                    {product.Options === "REQUEST" && "FULFILL NOW"}
+                                </a>
                             </div>
                         </div>
                     </div>

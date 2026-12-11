@@ -84,17 +84,36 @@ router.put('/updateproduct/:id', fetchuser, async (req, res) => {
         return res.status(400).send("Invalid Product ID")
     }
 
-    const { Options, Amount } = req.body;
+    const { Product_Name, Description, Options, Amount } = req.body;
 
     try {
         const newProduct = {};
+        if (Product_Name !== undefined) {
+            const trimmedName = String(Product_Name).trim();
+            if (trimmedName.length < 3) {
+                return res.status(400).json({ error: "Product name must be at least 3 characters" });
+            }
+            newProduct.Product_Name = trimmedName;
+        }
+        if (Description !== undefined) {
+            const trimmedDesc = String(Description).trim();
+            if (!trimmedDesc || trimmedDesc.length > 200) {
+                return res.status(400).json({ error: "Description must be between 1 and 200 characters" });
+            }
+            newProduct.Description = trimmedDesc;
+        }
         if (Options !== undefined) {
             if (!VALID_OPTIONS.includes(Options)) {
                 return res.status(400).json({ error: "Invalid option" })
             }
             newProduct.Options = Options
         }
-        if (Amount !== undefined) { newProduct.Amount = Amount }
+        if (Amount !== undefined) {
+            if (String(Amount).trim() === '') {
+                return res.status(400).json({ error: "Amount cannot be empty" });
+            }
+            newProduct.Amount = String(Amount).trim();
+        }
 
         let product = await Product.findById(req.params.id)
         if (!product) { return res.status(404).send("Not Found") }
