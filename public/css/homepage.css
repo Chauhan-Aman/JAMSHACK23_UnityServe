@@ -111,30 +111,32 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 680px;
+    min-height: 75vh;
+    padding: 2rem 1rem;
 }
 
 .homepage_intro {
-    width: 60%;
-    margin: 12rem 5rem;
+    width: min(92%, 720px);
+    margin: 3rem auto;
     color: white;
     text-align: center;
-    padding-bottom: 80px;
+    padding-bottom: 40px;
 }
 
 .homepage_intro_heading {
-    width: 40rem;
+    width: min(100%, 40rem);
+    height: auto;
 }
 
 @media screen and (max-width:1000px) {
     .homepage_intro_heading {
-        width: 20rem;
+        width: min(100%, 24rem);
     }
 }
 
 @media screen and (max-width:600px) {
     .homepage_intro_heading {
-        width: 15rem;
+        width: min(100%, 16rem);
     }
 }
 
@@ -142,7 +144,8 @@ body {
     width: 100%;
     background-color: #1c1c1c;
     color: #396b12;
-    height: 300px;
+    min-height: 220px;
+    padding: 2rem 1rem;
     text-align: center;
     display: flex;
     align-items: center;
@@ -153,7 +156,7 @@ body {
 
 
 .vision_cards {
-    padding-left: 50px !important;
+    padding-left: 0 !important;
 }
 
 .vision_intro {
@@ -225,8 +228,11 @@ body {
 }
 
 .member {
-    width: 33%;
+    width: 100%;
+    max-width: 340px;
     display: inline-block;
+    vertical-align: top;
+    margin: 0 1rem;
     text-align: center;
     color: white;
 }
@@ -234,7 +240,7 @@ body {
 @media screen and (max-width:1000px) {
     .member {
         width: 100% !important;
-
+        margin: 0;
     }
 
     .team {
@@ -257,19 +263,27 @@ body {
 }
 
 .member_img {
-    width: 20rem;
+    width: min(100%, 20rem);
+    height: auto;
 }
 
 .wh-custom-css {
-    width: 360px !important;
-    height: 350px !important;
-    display: block;
+    flex: 1 1 280px;
+    max-width: 360px !important;
+    width: 100% !important;
+    min-height: 290px;
+    height: auto !important;
+    display: flex !important;
+    flex-direction: column;
     justify-content: space-between !important;
 }
 
 .flex-custom {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.5rem;
 }
 
 .jus-custom {

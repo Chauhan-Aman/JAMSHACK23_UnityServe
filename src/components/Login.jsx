@@ -10,12 +10,14 @@ const Login = (props) => {
     }, [])
 
     const [credentials, setCredentials] = useState({ email: "", password: "" })
+    const [submitting, setSubmitting] = useState(false)
     let history = useHistory()
 
     const host = process.env.REACT_APP_API_URL || "http://localhost:8000";
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setSubmitting(true);
         try {
             const response = await fetch(`${host}/api/auth/login`, {
                 method: 'POST',
@@ -36,6 +38,8 @@ const Login = (props) => {
             }
         } catch (error) {
             props.showAlert("Unable to connect to server", "danger")
+        } finally {
+            setSubmitting(false);
         }
     }
 
@@ -63,7 +67,9 @@ const Login = (props) => {
                                 <p className="loginbox_form_boxheading">Password</p>
                                 <input type="password" name="password" id="password" placeholder="PASSWORD" className="inputbox" onChange={onChange} value={credentials.password} required />
                             </div>
-                            <button type="submit" className="btn btn-outline-info text-xs my-1" id="start_button_login">LOGIN</button>
+                            <button type="submit" className="btn btn-outline-info text-xs my-1" id="start_button_login" disabled={submitting}>
+                                {submitting ? "LOGGING IN..." : "LOGIN"}
+                            </button>
                         </form>
                     </div>
                     <div className="signup_prompt my-1">

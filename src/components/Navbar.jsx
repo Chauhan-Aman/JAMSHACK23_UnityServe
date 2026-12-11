@@ -40,8 +40,10 @@ const Navbar = (props) => {
             <div className="bgCover1 bg-fixed"></div>
             <nav className="navbar navbar-expand-lg py-2">
                 <div className="navbar_everything container-fluid mx-5">
-                    <img src="/img/logo_nobg.png" alt="" id="navbar_logo" className=" rounded-full pt-1" />
-                    <h2 className="name_nav pt-1 mx-3">UNITYSERVE</h2>
+                    <Link to="/" className="d-flex align-items-center text-decoration-none">
+                        <img src="/img/logo_nobg.png" alt="UnityServe" id="navbar_logo" className=" rounded-full pt-1" />
+                        <h2 className="name_nav pt-1 mx-3">UNITYSERVE</h2>
+                    </Link>
                     <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown"
                         aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
                         <span className="navbar-toggler-icon"></span>
