@@ -1,102 +1,110 @@
-import React from 'react'
-import { useState, useEffect } from 'react';
-import { Link, useLocation, useHistory } from 'react-router-dom'
+import React from 'react';
+import { Link, useHistory, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/auth/AuthContext';
+import { PlusIcon } from './Icons';
 
 const Navbar = (props) => {
-
-    let location = useLocation();
-    let history = useHistory();
+    const location = useLocation();
+    const history = useHistory();
+    const { isAuthenticated, user, logout } = useAuth();
 
     const handleLogout = () => {
-        localStorage.removeItem('token')
-        localStorage.removeItem('userInfo')
-        history.push('/login')
-        props.showAlert("Logged out Successfully", "success")
-    }
-
-    const [showButtons, setShowButtons] = useState(true)
-
-    useEffect(() => {
-        if (location.pathname === '/marketplace'
-            || location.pathname === '/marketplace/sell'
-            || location.pathname === '/marketplace/rent'
-            || location.pathname === '/marketplace/donate'
-            || location.pathname === '/marketplace/request'
-            || location.pathname === '/myproducts'
-            || location.pathname === '/login'
-            || location.pathname === '/signup'
-            || location.pathname.startsWith('/product/')
-        ) {
-            setShowButtons(false);
-        } else {
-            setShowButtons(true);
+        logout();
+        history.push('/login');
+        if (props.showAlert) {
+            props.showAlert('Logged out Successfully', 'success');
         }
-    }, [location.pathname]);
+    };
 
-    const token = localStorage.getItem('token')
+    const isHome = location.pathname === '/';
+    const isMarketplace =
+        location.pathname === '/marketplace' ||
+        location.pathname === '/marketplace/all' ||
+        location.pathname === '/marketplace/rent' ||
+        location.pathname === '/marketplace/donate' ||
+        location.pathname === '/marketplace/request';
+    const isSell = location.pathname === '/marketplace/sell';
+    const isMyProducts = location.pathname === '/myproducts';
 
     return (
-        <>
-            <div className="bgCover1 bg-fixed"></div>
-            <nav className="navbar navbar-expand-lg py-2">
-                <div className="navbar_everything container-fluid mx-5">
-                    <Link to="/" className="d-flex align-items-center text-decoration-none">
-                        <img src="/img/logo_nobg.png" alt="UnityServe" id="navbar_logo" className=" rounded-full pt-1" />
-                        <h2 className="name_nav pt-1 mx-3">UNITYSERVE</h2>
-                    </Link>
-                    <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown"
-                        aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
-                        <span className="navbar-toggler-icon"></span>
-                    </button>
+        <nav className="navbar navbar-expand-lg navbar-dark us-navbar">
+            <div className="container">
+                <Link to="/" className="navbar-brand d-flex align-items-center gap-2 text-decoration-none">
+                    <img src="/img/logo_nobg.png" alt="UnityServe" className="us-brand-logo" />
+                    <h2 className="us-brand-name">
+                        UNITY<span>SERVE</span>
+                    </h2>
+                </Link>
 
-                    <div className="collapse navbar-collapse " id="navbarNavDropdown">
+                <button
+                    className="navbar-toggler border-secondary"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#navbarNavDropdown"
+                    aria-controls="navbarNavDropdown"
+                    aria-expanded="false"
+                    aria-label="Toggle navigation"
+                >
+                    <span className="navbar-toggler-icon" />
+                </button>
 
-                        <ul className="navbar-nav ms-auto mx-2">
-                            <li className="nav-item px-2">
-                                <Link className="nav-link" aria-current="page" to="/" id={`${location.pathname === "/" ? "current" : ""}`}>HOME</Link>
+                <div className="collapse navbar-collapse" id="navbarNavDropdown">
+                    <ul className="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 gap-1">
+                        <li className="nav-item">
+                            <Link className={`nav-link us-nav-link ${isHome ? 'active' : ''}`} to="/">
+                                Home
+                            </Link>
+                        </li>
+                        <li className="nav-item">
+                            <Link className={`nav-link us-nav-link ${isMarketplace ? 'active' : ''}`} to="/marketplace">
+                                Marketplace
+                            </Link>
+                        </li>
+                        {isAuthenticated && (
+                            <li className="nav-item">
+                                <Link className={`nav-link us-nav-link ${isMyProducts ? 'active' : ''}`} to="/myproducts">
+                                    My Products
+                                </Link>
                             </li>
-                            {
-                                showButtons &&
-                                <>
-                                    <li className="nav-item px-2">
-                                        <a className="nav-link" href="#vision">VISION</a>
-                                    </li>
-                                    <li className="nav-item px-2">
-                                        <a className="nav-link" href="#team">THE TEAM</a>
-                                    </li>
-                                </>
-                            }
-                            {
-                                token &&
-                                <li className="nav-item px-2">
-                                    <Link className="nav-link" aria-current="page" to="/myproducts" id={`${location.pathname === "/myproducts" ? "current" : ""}`}>MY PRODUCTS</Link>
-                                </li>
-                            }
-                            <li className="nav-item px-2">
-                                {
-                                    !token ?
-                                        <Link className="nav-link" to="/login" id={`${location.pathname === "/login" ? "current" : ""}`} style={{ cursor: "not-allowed" }}>MARKETPLACE</Link>
-                                        :
-                                        <Link className="nav-link" to="/marketplace" id={`${(location.pathname === "/marketplace") ? "current" : ""}`} style={{ cursor: "pointer" }}>MARKETPLACE</Link>
-                                }
-                            </li>
-                            <li className="nav-item mx-2">
-                                {
-                                    !token ?
-                                        <form className="d-flex" role="search">
-                                            <Link className="btn btn-outline-info text-xs" id="start_button" to="/login" role="button">Login</Link>
-                                        </form>
-                                        :
-                                        <button className="btn btn-outline-info text-xs" id="start_button" onClick={handleLogout}>Logout</button>
-                                }
-                            </li>
+                        )}
+                    </ul>
 
-                        </ul>
+                    <div className="d-flex flex-wrap align-items-center gap-2">
+                        {isAuthenticated ? (
+                            <>
+                                <Link
+                                    to="/marketplace/sell"
+                                    className={`us-btn-primary py-2 px-3 ${isSell ? 'opacity-75' : ''}`}
+                                >
+                                    <PlusIcon size={15} />
+                                    <span>Post Item</span>
+                                </Link>
+                                {user && (
+                                    <span className="us-user-chip" title={user.email}>
+                                        <span className="us-user-dot" />
+                                        <span>{user.name}</span>
+                                        {user.college && <span className="text-secondary">· {user.college}</span>}
+                                    </span>
+                                )}
+                                <button type="button" className="us-btn-outline py-2 px-3" onClick={handleLogout}>
+                                    Logout
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <Link className="us-btn-outline py-2 px-3" to="/login">
+                                    Login
+                                </Link>
+                                <Link className="us-btn-primary py-2 px-3" to="/signup">
+                                    Sign Up
+                                </Link>
+                            </>
+                        )}
                     </div>
                 </div>
-            </nav>
-        </>
-    )
-}
+            </div>
+        </nav>
+    );
+};
 
-export default Navbar
+export default Navbar;

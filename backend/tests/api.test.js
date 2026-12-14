@@ -202,7 +202,8 @@ describe('UnityServe Backend API', () => {
                 Product_Name: 'C++ Primer 5th Ed',
                 Description: 'Updated description',
                 Options: 'DONATE',
-                Amount: '0'
+                Amount: '0',
+                status: 'COMPLETED'
             })
         });
         assert.equal(updateRes.status, 200);
@@ -210,6 +211,17 @@ describe('UnityServe Backend API', () => {
         assert.equal(updatedJson.product.Product_Name, 'C++ Primer 5th Ed');
         assert.equal(updatedJson.product.Options, 'DONATE');
         assert.equal(updatedJson.product.Amount, '0');
+        assert.equal(updatedJson.product.status, 'COMPLETED');
+
+        const filterCompleted = await fetch(`${baseUrl}/api/product/fetchallproducts?category=DONATE&college=IIT&status=COMPLETED&sort=price_asc`);
+        assert.equal(filterCompleted.status, 200);
+        const filteredList = await filterCompleted.json();
+        assert.equal(filteredList.length, 1);
+        assert.equal(filteredList[0]._id, created._id);
+
+        const filterAvailable = await fetch(`${baseUrl}/api/product/fetchallproducts?status=AVAILABLE`);
+        assert.equal(filterAvailable.status, 200);
+        assert.deepEqual(await filterAvailable.json(), []);
 
         const deleteRes = await fetch(`${baseUrl}/api/product/deleteproduct/${created._id}`, {
             method: 'DELETE',

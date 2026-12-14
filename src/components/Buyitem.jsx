@@ -1,36 +1,69 @@
-import React from 'react'
-import { useHistory } from 'react-router-dom/cjs/react-router-dom'
+import React from 'react';
+import { useHistory } from 'react-router-dom/cjs/react-router-dom';
+import { formatPrice, formatRelativeDate, OPTION_META } from '../utils/formatters';
+import { MapPinIcon } from './Icons';
 
-const Buyitem = (props) => {
+const Buyitem = ({ product }) => {
+    const history = useHistory();
+    const meta = OPTION_META[product.Options] || OPTION_META.SELL;
+    const isCompleted = product.status === 'COMPLETED';
+    const hasImage = Boolean(product.image);
 
-  const { product } = props
+    const handleProduct = () => {
+        history.push({
+            pathname: `/product/${encodeURIComponent(product.Product_Name)}`,
+            state: { product }
+        });
+    };
 
-  let history = useHistory();
+    return (
+        <div className="col-sm-6 col-lg-4 col-xl-3">
+            <article className={`us-listing-card ${isCompleted ? 'is-completed' : ''}`}>
+                <div className="us-card-media">
+                    <img
+                        src={product.image || '/img/logo_nobg.png'}
+                        alt={product.Product_Name}
+                        className={hasImage ? '' : 'is-fallback'}
+                    />
+                    <div className="us-badge-row">
+                        <span className={`us-badge ${meta.badgeClass}`}>{product.Options}</span>
+                        <span className={`us-badge ${isCompleted ? 'us-badge-completed' : 'us-badge-available'}`}>
+                            {isCompleted ? 'Completed' : 'Available'}
+                        </span>
+                    </div>
+                </div>
 
-  const handleProduct = () => {
-    history.push({
-      pathname: `/product/${encodeURIComponent(product.Product_Name)}`,
-      state: { product },
-    });
-  }
+                <div className="p-3 d-flex flex-column flex-grow-1">
+                    <div className="d-flex justify-content-between align-items-center gap-2 mb-1 small text-secondary">
+                        <span className="d-inline-flex align-items-center gap-1 text-truncate">
+                            <MapPinIcon size={13} />
+                            {product.College || 'Campus'}
+                        </span>
+                        <span className="flex-shrink-0">{formatRelativeDate(product.date)}</span>
+                    </div>
 
-  return (
-    <>
-      <div className='col-md-3 my-3'>
-        <div className="product_box card-cover overflow-hidden  rounded-4 mx-3 ">
-          <div className="d-flex flex-column h-100 px-5 pt-4 text-shadow-1 text-center" id="innercard">
-            <h4 className="display-7 lh-1 fw-bold py-2 fs-5">{product.Product_Name}</h4>
-            <img src={product.image || '/img/logo_nobg.png'} alt={product.Product_Name} className="product_image" />
-            <p className="services_box_text lead height-cus ">{product.Description}</p>
-            <p className="services_box_text mt-3">Seller: {product.Owner_Name}</p>
-            <p className="services_box_text fs-4">Rs. {product.Amount}</p>
-            {product.Options === "SELL" ? <button type="button" className="btn btn-outline-info text-xs " id="buy_button" onClick={handleProduct}>Buy Now</button>
-              : <button type="button" className="btn btn-outline-info text-xs " id="buy_button" onClick={handleProduct}>{product.Options}</button>}
-          </div>
+                    <h5 className="text-white fw-bold mb-1 text-truncate" title={product.Product_Name}>
+                        {product.Product_Name}
+                    </h5>
+                    <p className="text-secondary small us-line-clamp-2 mb-3 flex-grow-1">
+                        {product.Description}
+                    </p>
+
+                    <div className="d-flex align-items-center justify-content-between pt-2 border-top border-secondary border-opacity-25">
+                        <div>
+                            <div className="fw-bold text-white fs-5">{formatPrice(product.Amount, product.Options)}</div>
+                            <div className="small text-secondary text-truncate" style={{ maxWidth: '125px' }}>
+                                by {product.Owner_Name}
+                            </div>
+                        </div>
+                        <button type="button" className="us-btn-primary py-2 px-3" onClick={handleProduct}>
+                            {product.Options === 'SELL' ? 'Buy Now' : product.Options}
+                        </button>
+                    </div>
+                </div>
+            </article>
         </div>
-      </div>
-    </>
-  )
-}
+    );
+};
 
-export default Buyitem
+export default Buyitem;
