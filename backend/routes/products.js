@@ -6,11 +6,13 @@ const fetchuser = require('../middleware/fetchuser')
 const { body, validationResult } = require('express-validator')
 
 const VALID_OPTIONS = ['SELL', 'REQUEST', 'DONATE', 'RENT']
+const VALID_STATUSES = ['AVAILABLE', 'COMPLETED']
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-// Route1: Get all Selling items using: GET "/api/product/fetchallproducts" . Login required(UserSpecific)
+// Route1: Get all Selling items using: GET "/api/product/fetchuserproducts" . Login required(UserSpecific)
 router.get('/fetchuserproducts', fetchuser, async (req, res) => {
     try {
-        const products = await Product.find({ user: req.user.id })
+        const products = await Product.find({ user: req.user.id }).sort({ date: -1 })
         res.json(products)
     } catch (error) {
         console.error(error.message)
@@ -18,10 +20,44 @@ router.get('/fetchuserproducts', fetchuser, async (req, res) => {
     }
 })
 
-// No user specific
+// Public marketplace listing with optional filtering & sorting
 router.get('/fetchallproducts', async (req, res) => {
     try {
-        const products = await Product.find({})
+        const { category, college, search, status, sort } = req.query
+        const filters = []
+
+        if (category && VALID_OPTIONS.includes(category)) {
+            filters.push({ Options: category })
+        }
+        if (college && typeof college === 'string' && college.trim()) {
+            filters.push({ College: { $regex: `^${escapeRegex(college.trim())}$`, $options: 'i' } })
+        }
+        if (search && typeof search === 'string' && search.trim()) {
+            const pattern = escapeRegex(search.trim())
+            filters.push({
+                $or: [
+                    { Product_Name: { $regex: pattern, $options: 'i' } },
+                    { Description: { $regex: pattern, $options: 'i' } }
+                ]
+            })
+        }
+        if (status && VALID_STATUSES.includes(status)) {
+            if (status === 'AVAILABLE') {
+                filters.push({ $or: [{ status: 'AVAILABLE' }, { status: { $exists: false } }] })
+            } else {
+                filters.push({ status })
+            }
+        }
+
+        const query = filters.length > 0 ? { $and: filters } : {}
+        const products = await Product.find(query).sort({ date: -1 }).lean()
+
+        if (sort === 'price_asc') {
+            products.sort((a, b) => (parseFloat(a.Amount) || 0) - (parseFloat(b.Amount) || 0))
+        } else if (sort === 'price_desc') {
+            products.sort((a, b) => (parseFloat(b.Amount) || 0) - (parseFloat(a.Amount) || 0))
+        }
+
         res.json(products)
     } catch (error) {
         console.error(error.message)
@@ -65,11 +101,16 @@ router.post('/addproduct', fetchuser, [
 router.get("/search", fetchuser, async (req, res) => {
     try {
         const { product } = req.query
-        if (!product || typeof product !== 'string') {
+        if (!product || typeof product !== 'string' || !product.trim()) {
             return res.json([])
         }
-        const escaped = product.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-        const products = await Product.find({ Product_Name: { $regex: escaped, $options: 'i' } })
+        const escaped = escapeRegex(product.trim())
+        const products = await Product.find({
+            $or: [
+                { Product_Name: { $regex: escaped, $options: 'i' } },
+                { Description: { $regex: escaped, $options: 'i' } }
+            ]
+        }).sort({ date: -1 })
         res.json(products)
     } catch (error) {
         console.error(error.message)
@@ -84,7 +125,7 @@ router.put('/updateproduct/:id', fetchuser, async (req, res) => {
         return res.status(400).send("Invalid Product ID")
     }
 
-    const { Product_Name, Description, Options, Amount } = req.body;
+    const { Product_Name, Description, Options, Amount, status } = req.body;
 
     try {
         const newProduct = {};
@@ -113,6 +154,12 @@ router.put('/updateproduct/:id', fetchuser, async (req, res) => {
                 return res.status(400).json({ error: "Amount cannot be empty" });
             }
             newProduct.Amount = String(Amount).trim();
+        }
+        if (status !== undefined) {
+            if (!VALID_STATUSES.includes(status)) {
+                return res.status(400).json({ error: "Invalid status" });
+            }
+            newProduct.status = status;
         }
 
         let product = await Product.findById(req.params.id)

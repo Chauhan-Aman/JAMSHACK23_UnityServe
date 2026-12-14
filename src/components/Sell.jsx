@@ -1,330 +1,554 @@
-import React, { useContext, useState, useEffect } from 'react'
-import ProductContext from '../context/products/ProductContext'
-import { Link } from 'react-router-dom'
-import { useHistory } from 'react-router-dom'
+import React, { useContext, useEffect, useRef, useState } from 'react';
+import { Link, useHistory } from 'react-router-dom';
+import { useAuth } from '../context/auth/AuthContext';
+import ProductContext from '../context/products/ProductContext';
+import { formatPrice, OPTION_META } from '../utils/formatters';
+import { MapPinIcon, UploadIcon } from './Icons';
+import CustomSelect from './CustomSelect';
+import Product from './Product';
 
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-
-const getSavedUser = () => {
-    try {
-        const raw = localStorage.getItem('userInfo');
-        return raw ? JSON.parse(raw) : null;
-    } catch {
-        return null;
-    }
-};
+const CATEGORY_OPTIONS = ['SELL', 'RENT', 'DONATE', 'REQUEST'];
 
 const Sell = (props) => {
-
-    let history = useHistory()
-    const savedUser = getSavedUser();
+    const history = useHistory();
+    const { user, isAuthenticated } = useAuth();
+    const { addProduct } = useContext(ProductContext);
 
     useEffect(() => {
-        if (!localStorage.getItem('token')) {
+        if (!isAuthenticated) {
             history.push('/login');
             return;
         }
-        document.title = "UnityServe-Sell";
+        document.title = 'UnityServe — Post Listing';
         // eslint-disable-next-line
-    }, [])
+    }, [isAuthenticated]);
 
-    const [image, SetImage] = useState("")
+    const [image, setImage] = useState('');
+    const [fileMeta, setFileMeta] = useState(null);
+    const [isDragging, setIsDragging] = useState(false);
+    const [showDetailPreview, setShowDetailPreview] = useState(false);
+    const fileInputRef = useRef(null);
+    const [submitting, setSubmitting] = useState(false);
+    const [product, setProduct] = useState({
+        Product_Name: '',
+        Description: '',
+        Options: '',
+        Owner_Name: user?.name || '',
+        College: user?.college || '',
+        Phone: '',
+        Email: user?.email || '',
+        Instagram: '',
+        Address: '',
+        Amount: ''
+    });
 
-    const convertToBase64 = (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) {
-            return;
-        }
+    const formatFileSize = (bytes) => {
+        if (!bytes) return '';
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
+
+    const processImageFile = (file) => {
+        if (!file) return;
+
         if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
             if (props.showAlert) {
-                props.showAlert("Please select a PNG, JPG, or WEBP image", "danger");
+                props.showAlert('Please select a PNG, JPG, or WEBP image', 'danger');
             }
-            e.target.value = "";
+            if (fileInputRef.current) fileInputRef.current.value = '';
             return;
         }
         if (file.size > MAX_IMAGE_BYTES) {
             if (props.showAlert) {
-                props.showAlert("Image size must be 5 MB or less", "danger");
+                props.showAlert('Image size must be 5 MB or less', 'danger');
             }
-            e.target.value = "";
+            if (fileInputRef.current) fileInputRef.current.value = '';
             return;
         }
-        var reader = new FileReader();
-        reader.readAsDataURL(file)
-        reader.onload = () => {
-            SetImage(reader.result)
-        };
-        reader.onerror = error => {
-            console.log("Error: ", error)
+        setFileMeta({ name: file.name, size: formatFileSize(file.size) });
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => setImage(reader.result);
+        reader.onerror = (error) => console.log('Error:', error);
+    };
+
+    const convertToBase64 = (e) => {
+        const file = e.target.files && e.target.files[0];
+        processImageFile(file);
+    };
+
+    const clearPhoto = () => {
+        setImage('');
+        setFileMeta(null);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
         }
-    }
-
-    const context = useContext(ProductContext);
-    const { addProduct } = context
-
-    const [product, setProduct] = useState({
-        Product_Name: "",
-        Description: "",
-        Options: "",
-        Owner_Name: savedUser?.name || "",
-        College: savedUser?.college || "",
-        Phone: "",
-        Email: savedUser?.email || "",
-        Instagram: "",
-        Address: "",
-        Amount: ""
-    })
-
-    const [submitting, setSubmitting] = useState(false)
+    };
 
     const handleClick = async (e) => {
-        e.preventDefault()
-        const userConfirmation = window.confirm("Do you want to Continue? - Add Product in MarketPlace ");
-
-        if (userConfirmation) {
-            setSubmitting(true)
-            try {
-                const result = await addProduct(
-                    product.Product_Name,
-                    product.Description, image,
-                    product.Options,
-                    product.Owner_Name,
-                    product.College,
-                    product.Phone,
-                    product.Email,
-                    product.Instagram,
-                    product.Address,
-                    product.Amount
-                )
-
-                if (result && result.success) {
-                    setProduct({
-                        Product_Name: "",
-                        Description: "",
-                        Options: "",
-                        Owner_Name: "",
-                        College: "",
-                        Phone: "",
-                        Email: "",
-                        Instagram: "",
-                        Address: "",
-                        Amount: ""
-                    })
-                    SetImage("")
-                    props.showAlert("Added Successfully", "success")
-                    history.push('/marketplace')
-                } else {
-                    props.showAlert(result?.error || "Failed to add product", "danger")
-                }
-            } finally {
-                setSubmitting(false)
+        e.preventDefault();
+        if (!product.Options) {
+            if (props.showAlert) {
+                props.showAlert('Please select a listing category', 'danger');
             }
+            return;
         }
-    }
+
+        const userConfirmation = window.confirm('Do you want to Continue? - Add Product in MarketPlace ');
+        if (!userConfirmation) return;
+
+        setSubmitting(true);
+        try {
+            const result = await addProduct(
+                product.Product_Name,
+                product.Description,
+                image,
+                product.Options,
+                product.Owner_Name,
+                product.College,
+                product.Phone,
+                product.Email,
+                product.Instagram,
+                product.Address,
+                product.Amount
+            );
+
+            if (result && result.success) {
+                setProduct({
+                    Product_Name: '',
+                    Description: '',
+                    Options: '',
+                    Owner_Name: user?.name || '',
+                    College: user?.college || '',
+                    Phone: '',
+                    Email: user?.email || '',
+                    Instagram: '',
+                    Address: '',
+                    Amount: ''
+                });
+                setImage('');
+                setFileMeta(null);
+                if (fileInputRef.current) fileInputRef.current.value = '';
+                if (props.showAlert) {
+                    props.showAlert('Added Successfully', 'success');
+                }
+                history.push('/marketplace/all');
+            } else if (props.showAlert) {
+                props.showAlert(result?.error || 'Failed to add product', 'danger');
+            }
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     const onchange = (e) => {
         const { name, value } = e.target;
         if (name === 'Options' && (value === 'DONATE' || value === 'REQUEST')) {
-            setProduct(prev => ({ ...prev, Options: value, Amount: '0' }));
+            setProduct((prev) => ({ ...prev, Options: value, Amount: '0' }));
             return;
         }
-        setProduct({ ...product, [name]: value })
-    }
+        setProduct((prev) => ({ ...prev, [name]: value }));
+    };
+
+    const previewMeta = OPTION_META[product.Options] || OPTION_META.SELL;
+    const previewProduct = {
+        Product_Name: product.Product_Name || 'Your Product Title',
+        Description: product.Description || 'Brief description of condition, model, and campus handoff details.',
+        image,
+        Options: product.Options || 'SELL',
+        Owner_Name: product.Owner_Name || 'Your Name',
+        College: product.College || 'Your College',
+        Phone: product.Phone || 'XXXXXXXXXX',
+        Email: product.Email || 'student@college.edu',
+        Instagram: product.Instagram,
+        Address: product.Address || 'Campus Pickup Spot',
+        Amount: product.Amount || '0',
+        status: 'AVAILABLE',
+        date: new Date().toISOString()
+    };
+
+    useEffect(() => {
+        if (!showDetailPreview) return;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                setShowDetailPreview(false);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [showDetailPreview]);
 
     return (
-        <>
-
-            <div className="bgCover1 bg-fixed"></div>
-
-            <nav className="navbar navbar-expand-lg mb-3">
-                <div className="navbar_everything container-fluid mx-5">
-
-                    <div className="collapse navbar-collapse " id="navbarNavDropdown">
-
-                        <ul className="navbar-nav ms-auto mx-2 me-3">
-                            <li className="nav-item px-2" id="sec_nav-item">
-                                <Link className="nav-link" aria-current="page" to="/marketplace">BUY/RENT...</Link>
-                            </li>
-                            <li className="nav-item px-1" id="sec_nav-item">
-                                <Link className="nav-link" to="/marketplace/sell" id="current">SELL</Link>
-                            </li>
-                        </ul>
-                    </div>
+        <div className="container py-4">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div>
+                    <h1 className="h2 fw-bold text-white mb-1">Sell or Post on UnityServe</h1>
+                    <p className="text-secondary small mb-0">
+                        Create a listing for fellow students across your campus
+                    </p>
                 </div>
-            </nav>
-            <div className="sell_page container">
-                <div className="sell_heading mb-4">
-                    <h1>Sell on UnityServe</h1>
-                    <p className="lead">Generate a post to sell a product/service</p>
-                </div>
-                <div className="sell_form mb-3">
-                    <form onSubmit={handleClick} encType='multipart/form-data'>
-                        <div className="sell_sections">
-                        <div className="product_section">
-                            <div className="col">
-                                <div className="sell_product_name my-4">
-                                    <p className="lead">Product Name</p>
-                                    <input
-                                        type="text"
-                                        name="Product_Name"
-                                        id="product_name"
-                                        placeholder="PRODUCT NAME"
-                                        className="inputbox"
-                                        onChange={onchange}
-                                        value={product.Product_Name}
-                                        minLength={3}
-                                        required
-                                    />
-                                </div>
-                                <div className="sell_product_description my-4">
-                                    <p className="lead">Provide brief Product Description</p>
-                                    <textarea
-                                        type="text"
-                                        name="Description"
-                                        placeholder="PRODUCT DESCRIPTION"
-                                        maxLength="200"
-                                        className="inputbox"
-                                        id="product_description"
-                                        onChange={onchange}
-                                        value={product.Description}
-                                        required
-                                    />
-                                </div>
-                                <div className="sell_product_image my-4">
-                                    <p className="lead">Upload Image</p>
-                                    <input
-                                        type="file"
-                                        accept='.png, .jpg, .jpeg, .webp'
-                                        alt="product image"
-                                        className="inputbox"
-                                        id="image_upload"
-                                        onChange={convertToBase64}
-                                    />
-                                    {image === "" || image === null ? "" : <img width={30} height={30} src={image} style={{ margin: "0px 10px" }} alt='' />}
-                                </div>
-                                <div className="sell_product_name my-4">
-                                    <label htmlFor="cars">Choose:</label>
-
-                                    <select id="cars" name='Options' className='ms-3 px-1 py-1' onChange={onchange} value={product.Options} required>
-                                        <option value="">Select</option>
-                                        <option value="SELL">SELL</option>
-                                        <option value="REQUEST">REQUEST</option>
-                                        <option value="DONATE">DONATE</option>
-                                        <option value="RENT">RENT</option>
-                                    </select>
-                                    <p className='mt-2'>If Request/Donate : Amount=Rs. 0.0</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="seller_section">
-                            <div className="col">
-                                <div className="seller_name my-4">
-                                    <p className="lead">Your Name</p>
-                                    <input
-                                        type="text"
-                                        name="Owner_Name"
-                                        id=""
-                                        placeholder="SELLER NAME"
-                                        className="inputbox"
-                                        onChange={onchange}
-                                        value={product.Owner_Name}
-                                        required
-                                    />
-                                </div>
-                                <div className="seller_college my-4">
-                                    <p className="lead">College Name</p>
-                                    <input
-                                        type="text"
-                                        name="College"
-                                        id=""
-                                        placeholder="COLLEGE NAME"
-                                        className="inputbox"
-                                        onChange={onchange}
-                                        value={product.College}
-                                        required
-                                    />
-                                </div>
-                                <div className="seller_contact my-4">
-                                    <p className="lead">Phone Number</p>
-                                    <input
-                                        type="tel"
-                                        name="Phone"
-                                        id=""
-                                        placeholder="(+91-XXXXXXXXXX)"
-                                        pattern="[0-9]{10}"
-                                        maxLength="10"
-                                        minLength="10"
-                                        className="inputbox"
-                                        onChange={onchange}
-                                        value={product.Phone}
-                                        required
-                                    />
-                                </div>
-                                <div className="seller_email my-4">
-                                    <p className="lead">Your Email ID</p>
-                                    <input
-                                        type="email"
-                                        name="Email"
-                                        id=""
-                                        placeholder="YOUR EMAIL ID"
-                                        className="inputbox"
-                                        onChange={onchange}
-                                        value={product.Email}
-                                        required
-                                    />
-                                </div>
-                                <div className="seller_instagram my-4">
-                                    <p className="lead">Your Instagram (optional)</p>
-                                    <input
-                                        type="text"
-                                        name="Instagram"
-                                        id=""
-                                        placeholder="INSTAGRAM @"
-                                        pattern="^(?!.*\.\.)(?!.*\.$)[^\W][\w.]{0,29}$"
-                                        className="inputbox"
-                                        onChange={onchange}
-                                        value={product.Instagram}
-                                    />
-                                </div>
-                                <div className="seller_address my-4">
-                                    <p className="lead">Your Address</p>
-                                    <input
-                                        type="text"
-                                        name="Address"
-                                        id=""
-                                        placeholder="YOUR ADDRESS"
-                                        className="inputbox"
-                                        onChange={onchange}
-                                        value={product.Address}
-                                        required
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                        </div>
-                        <div className="submit mt-3">
-                            <input
-                                type="text"
-                                name="Amount"
-                                id=""
-                                placeholder="Amount (Rs.)"
-                                className="inputbox mx-2 Amount me-2"
-                                onChange={onchange}
-                                value={product.Amount}
-                                required
-                            />
-                            <button type="submit" className="btn btn-outline-info text-xs my-1" id="submit_button" disabled={submitting}>
-                                {submitting ? "SUBMITTING..." : "SELL"}
-                            </button>
-                        </div>
-
-                    </form>
-                </div>
+                <Link to="/marketplace/all" className="us-btn-outline py-2 px-3">
+                    Back to Marketplace
+                </Link>
             </div>
 
-        </>
-    )
-}
+            <div className="us-sell-grid">
+                <form onSubmit={handleClick} className="us-card p-4">
+                    <h2 className="h5 fw-bold text-white mb-3">1. Listing Details</h2>
 
-export default Sell
+                    <div className="mb-3">
+                        <label htmlFor="cars" className="form-label small fw-semibold text-secondary">
+                            Choose:
+                        </label>
+                        <div className="d-flex flex-wrap gap-2 mb-2">
+                            {CATEGORY_OPTIONS.map((opt) => (
+                                <button
+                                    key={opt}
+                                    type="button"
+                                    className={`us-pill-tab ${product.Options === opt ? 'active' : ''}`}
+                                    onClick={() => onchange({ target: { name: 'Options', value: opt } })}
+                                >
+                                    {opt}
+                                </button>
+                            ))}
+                        </div>
+                        <CustomSelect
+                            id="cars"
+                            ariaLabel="Choose:"
+                            placeholder="Select a category"
+                            value={product.Options}
+                            onChange={(val) => onchange({ target: { name: 'Options', value: val } })}
+                            options={CATEGORY_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
+                        />
+                        <div className="form-text text-secondary">
+                            Donations &amp; requests automatically default to Rs. 0.
+                        </div>
+                    </div>
+
+                    <div className="mb-3">
+                        <label htmlFor="product_name" className="form-label small fw-semibold text-secondary">
+                            Product Name
+                        </label>
+                        <input
+                            type="text"
+                            name="Product_Name"
+                            id="product_name"
+                            placeholder="PRODUCT NAME"
+                            className="us-input"
+                            onChange={onchange}
+                            value={product.Product_Name}
+                            minLength={3}
+                            required
+                        />
+                    </div>
+
+                    <div className="mb-3">
+                        <label htmlFor="product_description" className="form-label small fw-semibold text-secondary">
+                            Description ({product.Description.length}/200)
+                        </label>
+                        <textarea
+                            name="Description"
+                            id="product_description"
+                            placeholder="PRODUCT DESCRIPTION"
+                            maxLength="200"
+                            rows={3}
+                            className="us-textarea"
+                            onChange={onchange}
+                            value={product.Description}
+                            required
+                        />
+                    </div>
+
+                    <div className="mb-3">
+                        <label htmlFor="image_upload" className="form-label small fw-semibold text-secondary">
+                            Product Photo (optional, max 5 MB)
+                        </label>
+                        <div
+                            className={`us-dropzone ${isDragging ? 'is-dragging' : ''}`}
+                            onDragOver={(e) => {
+                                e.preventDefault();
+                                setIsDragging(true);
+                            }}
+                            onDragLeave={() => setIsDragging(false)}
+                            onDrop={(e) => {
+                                e.preventDefault();
+                                setIsDragging(false);
+                                const droppedFile = e.dataTransfer?.files?.[0];
+                                processImageFile(droppedFile);
+                            }}
+                        >
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept=".png, .jpg, .jpeg, .webp"
+                                className="visually-hidden"
+                                id="image_upload"
+                                onChange={convertToBase64}
+                            />
+                            {!image ? (
+                                <label htmlFor="image_upload" className="us-dropzone-empty mb-0">
+                                    <span className="us-upload-icon">
+                                        <UploadIcon size={20} />
+                                    </span>
+                                    <div className="small text-white fw-semibold">
+                                        Drag &amp; drop an image here, or browse from your device
+                                    </div>
+                                    <span className="us-btn-outline py-1 px-3 small">
+                                        Choose Photo
+                                    </span>
+                                    <span className="small text-secondary">
+                                        PNG, JPG, or WEBP · Up to 5 MB
+                                    </span>
+                                </label>
+                            ) : (
+                                <div className="us-file-preview-row">
+                                    <div className="d-flex align-items-center gap-3 min-w-0">
+                                        <img
+                                            src={image}
+                                            alt="Upload preview"
+                                            className="us-file-thumb"
+                                        />
+                                        <div className="min-w-0">
+                                            <div className="small fw-semibold text-white text-truncate" style={{ maxWidth: '210px' }}>
+                                                {fileMeta?.name || 'Selected image'}
+                                            </div>
+                                            {fileMeta?.size && (
+                                                <div className="small text-secondary">{fileMeta.size}</div>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <div className="d-flex gap-2">
+                                        <label htmlFor="image_upload" className="us-btn-outline py-1 px-3 small mb-0">
+                                            Change Photo
+                                        </label>
+                                        <button
+                                            type="button"
+                                            className="us-btn-danger-outline py-1 px-2"
+                                            onClick={clearPhoto}
+                                        >
+                                            Remove Photo
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="mb-4">
+                        <label htmlFor="product_amount" className="form-label small fw-semibold text-secondary">
+                            Amount (Rs.)
+                        </label>
+                        <input
+                            type="text"
+                            name="Amount"
+                            id="product_amount"
+                            placeholder="Amount (Rs.)"
+                            className="us-input"
+                            onChange={onchange}
+                            value={product.Amount}
+                            required
+                        />
+                    </div>
+
+                    <h2 className="h5 fw-bold text-white mb-3 pt-3 border-top border-secondary border-opacity-25">
+                        2. Seller &amp; Pickup Info
+                    </h2>
+
+                    <div className="row g-3 mb-4">
+                        <div className="col-sm-6">
+                            <label htmlFor="owner_name" className="form-label small fw-semibold text-secondary">Your Name</label>
+                            <input
+                                type="text"
+                                name="Owner_Name"
+                                id="owner_name"
+                                placeholder="SELLER NAME"
+                                className="us-input"
+                                onChange={onchange}
+                                value={product.Owner_Name}
+                                required
+                            />
+                        </div>
+                        <div className="col-sm-6">
+                            <label htmlFor="seller_college" className="form-label small fw-semibold text-secondary">College Name</label>
+                            <input
+                                type="text"
+                                name="College"
+                                id="seller_college"
+                                placeholder="COLLEGE NAME"
+                                className="us-input"
+                                onChange={onchange}
+                                value={product.College}
+                                required
+                            />
+                        </div>
+                        <div className="col-sm-6">
+                            <label htmlFor="seller_phone" className="form-label small fw-semibold text-secondary">Phone Number</label>
+                            <input
+                                type="tel"
+                                name="Phone"
+                                id="seller_phone"
+                                placeholder="(+91-XXXXXXXXXX)"
+                                pattern="[0-9]{10}"
+                                maxLength="10"
+                                minLength="10"
+                                className="us-input"
+                                onChange={onchange}
+                                value={product.Phone}
+                                required
+                            />
+                        </div>
+                        <div className="col-sm-6">
+                            <label htmlFor="seller_email" className="form-label small fw-semibold text-secondary">Email ID</label>
+                            <input
+                                type="email"
+                                name="Email"
+                                id="seller_email"
+                                placeholder="YOUR EMAIL ID"
+                                className="us-input"
+                                onChange={onchange}
+                                value={product.Email}
+                                required
+                            />
+                        </div>
+                        <div className="col-sm-6">
+                            <label htmlFor="seller_instagram" className="form-label small fw-semibold text-secondary">Instagram (optional)</label>
+                            <input
+                                type="text"
+                                name="Instagram"
+                                id="seller_instagram"
+                                placeholder="INSTAGRAM @"
+                                pattern="^(?!.*\.\.)(?!.*\.$)[^\W][\w.]{0,29}$"
+                                className="us-input"
+                                onChange={onchange}
+                                value={product.Instagram}
+                            />
+                        </div>
+                        <div className="col-sm-6">
+                            <label htmlFor="seller_address" className="form-label small fw-semibold text-secondary">Pickup Address</label>
+                            <input
+                                type="text"
+                                name="Address"
+                                id="seller_address"
+                                placeholder="YOUR ADDRESS"
+                                className="us-input"
+                                onChange={onchange}
+                                value={product.Address}
+                                required
+                            />
+                        </div>
+                    </div>
+
+                    <button type="submit" className="us-btn-primary w-100 py-2" disabled={submitting}>
+                        {submitting ? 'PUBLISHING...' : 'PUBLISH LISTING'}
+                    </button>
+                </form>
+
+                {/* Live Preview */}
+                <aside className="us-card p-4">
+                    <span className="text-uppercase small fw-bold text-secondary d-block mb-3">
+                        Live Card Preview
+                    </span>
+                    <article className="us-listing-card">
+                        <div className="us-card-media">
+                            <img
+                                src={image || '/img/logo_nobg.png'}
+                                alt="Preview"
+                                className={image ? '' : 'is-fallback'}
+                            />
+                            <div className="us-badge-row">
+                                <span className={`us-badge ${previewMeta.badgeClass}`}>
+                                    {product.Options || 'SELL'}
+                                </span>
+                                <span className="us-badge us-badge-available">Available</span>
+                            </div>
+                        </div>
+                        <div className="p-3">
+                            <div className="d-flex justify-content-between small text-secondary mb-1">
+                                <span className="d-inline-flex align-items-center gap-1">
+                                    <MapPinIcon size={13} />
+                                    {product.College || 'Your College'}
+                                </span>
+                                <span>Today</span>
+                            </div>
+                            <h5 className="text-white fw-bold mb-1 text-truncate">
+                                {product.Product_Name || 'Your Product Title'}
+                            </h5>
+                            <p className="text-secondary small us-line-clamp-2 mb-3">
+                                {product.Description || 'Brief description of condition, model, and campus handoff details.'}
+                            </p>
+                            <div className="d-flex align-items-center justify-content-between pt-2 border-top border-secondary border-opacity-25">
+                                <div>
+                                    <div className="fw-bold text-white fs-5">
+                                        {formatPrice(product.Amount || '0', product.Options || 'SELL')}
+                                    </div>
+                                    <div className="small text-secondary">by {product.Owner_Name || 'You'}</div>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="us-btn-primary py-1 px-3 small"
+                                    onClick={() => setShowDetailPreview(true)}
+                                >
+                                    Preview Details
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                </aside>
+            </div>
+
+            {showDetailPreview && (
+                <div
+                    className="modal fade show d-block"
+                    tabIndex="-1"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="sellPreviewModalLabel"
+                    style={{ backgroundColor: 'rgba(0, 0, 0, 0.78)' }}
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setShowDetailPreview(false);
+                        }
+                    }}
+                >
+                    <div className="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                        <div className="modal-content us-card border border-success border-opacity-50 text-white">
+                            <div className="modal-header border-secondary border-opacity-25">
+                                <div>
+                                    <h5 className="modal-title fw-bold mb-0" id="sellPreviewModalLabel">
+                                        Full Listing Preview
+                                    </h5>
+                                    <span className="small text-secondary">
+                                        This is how students will see your listing page once published.
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="btn-close btn-close-white"
+                                    aria-label="Close"
+                                    onClick={() => setShowDetailPreview(false)}
+                                />
+                            </div>
+                            <div className="modal-body p-3 p-md-4">
+                                <Product product={previewProduct} isPreview />
+                            </div>
+                            <div className="modal-footer border-secondary border-opacity-25">
+                                <button
+                                    type="button"
+                                    className="us-btn-outline"
+                                    onClick={() => setShowDetailPreview(false)}
+                                >
+                                    Close Preview
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default Sell;

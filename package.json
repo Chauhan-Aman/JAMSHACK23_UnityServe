@@ -18,6 +18,7 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "test:backend": "npm --prefix backend test",
+    "seed": "npm --prefix backend run seed",
     "eject": "react-scripts eject",
     "both": "concurrently \"npm run start\" \"npm --prefix backend start\"",
     "db:up": "docker compose up -d",

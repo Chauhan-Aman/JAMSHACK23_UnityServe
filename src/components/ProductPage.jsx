@@ -5,45 +5,48 @@ import Product from './Product';
 import Spinner from './Spinner';
 
 const ProductPage = () => {
-  const location = useLocation();
-  const { productName } = useParams();
-  const { products, getProducts } = useContext(ProductContext);
-  const [loading, setLoading] = useState(false);
+    const location = useLocation();
+    const { productName } = useParams();
+    const { products, getProducts } = useContext(ProductContext);
+    const [loading, setLoading] = useState(false);
 
-  const stateProduct = location.state && location.state.product;
-  const decodedName = productName ? decodeURIComponent(productName) : '';
-  const product = stateProduct || products.find((item) => item.Product_Name === decodedName);
+    const stateProduct = location.state && location.state.product;
+    const decodedName = productName ? decodeURIComponent(productName) : '';
+    const product = stateProduct || (Array.isArray(products) ? products.find((item) => item.Product_Name === decodedName) : null);
 
-  useEffect(() => {
-    if (!stateProduct && !product) {
-      setLoading(true);
-      getProducts().finally(() => setLoading(false));
+    useEffect(() => {
+        if (!stateProduct && !product) {
+            setLoading(true);
+            getProducts().finally(() => setLoading(false));
+        }
+        // eslint-disable-next-line
+    }, [stateProduct, decodedName]);
+
+    if (loading) {
+        return (
+            <div className="container py-5">
+                <Spinner />
+            </div>
+        );
     }
-    // eslint-disable-next-line
-  }, [stateProduct, decodedName]);
 
-  if (loading) {
-    return (
-      <div className="container text-center py-5">
-        <Spinner />
-      </div>
-    );
-  }
+    if (!product) {
+        return (
+            <div className="container py-5">
+                <div className="us-card text-center p-5 mx-auto" style={{ maxWidth: '520px' }}>
+                    <h2 className="fw-bold text-white mb-2">Product not found</h2>
+                    <p className="text-secondary small mb-4">
+                        This listing may have been removed or is no longer available.
+                    </p>
+                    <Link to="/marketplace/all" className="us-btn-primary">
+                        Back to Marketplace
+                    </Link>
+                </div>
+            </div>
+        );
+    }
 
-  if (!product) {
-    return (
-      <div className="container text-center text-white py-5">
-        <h2 className="mb-3">Product not found</h2>
-        <Link to="/marketplace" className="btn btn-outline-info">Back to Marketplace</Link>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <Product product={product} />
-    </div>
-  );
+    return <Product product={product} />;
 };
 
 export default ProductPage;

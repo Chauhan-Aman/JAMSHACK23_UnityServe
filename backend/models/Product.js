@@ -49,6 +49,11 @@ const ProductSchema = new Schema({
         type: String,
         required: true
     },
+    status: {
+        type: String,
+        enum: ['AVAILABLE', 'COMPLETED'],
+        default: 'AVAILABLE'
+    },
     date: {
         type: Date,
         default: Date.now
