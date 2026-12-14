@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test tests/api.test.js",
-    "start": "nodemon index.js"
+    "start": "nodemon index.js",
+    "seed": "node seed.js"
   },
   "author": "Aman",
   "license": "ISC",
