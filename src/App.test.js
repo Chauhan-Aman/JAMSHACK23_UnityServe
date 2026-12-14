@@ -122,6 +122,11 @@ test('MarketPlace allows guest browsing and filters by route, college, and activ
 
   fireEvent.click(screen.getByLabelText(/Active only/i));
   expect(screen.getByText('Old Desk Lamp')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Filter by college' }));
+  fireEvent.click(screen.getByRole('option', { name: 'MIT' }).querySelector('button'));
+  expect(screen.getByText('Calculus Textbook')).toBeInTheDocument();
+  expect(screen.getByText('Old Desk Lamp')).toBeInTheDocument();
 });
 
 test('MyProducts supports editing and marking a listing completed', async () => {
@@ -171,15 +176,16 @@ test('MyProducts supports editing and marking a listing completed', async () => 
   expect(screen.queryByText('Edit Product Details')).not.toBeInTheDocument();
 });
 
-test('Sell auto-fills seller info, updates live preview, and sets Amount to 0 for DONATE', () => {
+test('Sell auto-fills seller info, updates live preview, validates file uploads, and sets Amount to 0 for DONATE', () => {
   localStorage.setItem('token', 'fake-token');
   localStorage.setItem('userInfo', JSON.stringify({ name: 'Aman', college: 'NIT', email: 'aman@nit.edu' }));
+  const showAlert = jest.fn();
 
-  render(
+  const { container } = render(
     <AuthState>
       <ProductContext.Provider value={{ addProduct: jest.fn() }}>
         <MemoryRouter initialEntries={['/marketplace/sell']}>
-          <Sell showAlert={jest.fn()} />
+          <Sell showAlert={showAlert} />
         </MemoryRouter>
       </ProductContext.Provider>
     </AuthState>
@@ -188,11 +194,25 @@ test('Sell auto-fills seller info, updates live preview, and sets Amount to 0 fo
   expect(screen.getByPlaceholderText('SELLER NAME')).toHaveValue('Aman');
   expect(screen.getByPlaceholderText('COLLEGE NAME')).toHaveValue('NIT');
   expect(screen.getByPlaceholderText('YOUR EMAIL ID')).toHaveValue('aman@nit.edu');
+  expect(screen.getByText(/Choose Photo/i)).toBeInTheDocument();
+
+  const fileInput = container.querySelector('#image_upload');
+  const invalidFile = new File(['hello'], 'notes.txt', { type: 'text/plain' });
+  fireEvent.change(fileInput, { target: { files: [invalidFile] } });
+  expect(showAlert).toHaveBeenCalledWith('Please select a PNG, JPG, or WEBP image', 'danger');
 
   fireEvent.change(screen.getByPlaceholderText('PRODUCT NAME'), { target: { value: 'Graphing Pad' } });
   expect(screen.getByText('Graphing Pad')).toBeInTheDocument();
 
-  fireEvent.change(screen.getByLabelText('Choose:'), { target: { value: 'DONATE' } });
+  fireEvent.change(screen.getByPlaceholderText('YOUR ADDRESS'), { target: { value: 'Library Porch' } });
+  fireEvent.click(screen.getByRole('button', { name: /Preview Details/i }));
+  expect(screen.getByText('Full Listing Preview')).toBeInTheDocument();
+  expect(screen.getByText('Library Porch')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Close Preview/i }));
+  expect(screen.queryByText('Full Listing Preview')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Choose:' }));
+  fireEvent.click(screen.getByRole('option', { name: 'DONATE' }).querySelector('button'));
   expect(screen.getByPlaceholderText('Amount (Rs.)')).toHaveValue('0');
 });
 

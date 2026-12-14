@@ -1,5 +1,18 @@
 import React, { useContext, useEffect, useState } from 'react';
 import ProductContext from '../context/products/ProductContext';
+import CustomSelect from './CustomSelect';
+
+const CATEGORY_SELECT_OPTIONS = [
+    { value: 'SELL', label: 'SELL' },
+    { value: 'RENT', label: 'RENT' },
+    { value: 'DONATE', label: 'DONATE' },
+    { value: 'REQUEST', label: 'REQUEST' }
+];
+
+const STATUS_SELECT_OPTIONS = [
+    { value: 'AVAILABLE', label: 'Available' },
+    { value: 'COMPLETED', label: 'Completed' }
+];
 
 const UpdateModal = ({ product, isOpen, onClose, showAlert }) => {
     const { updateProduct } = useContext(ProductContext);
@@ -105,33 +118,23 @@ const UpdateModal = ({ product, isOpen, onClose, showAlert }) => {
                             <div className="row g-2 mb-3">
                                 <div className="col-6">
                                     <label htmlFor="editOptions" className="form-label small fw-semibold text-secondary">Category</label>
-                                    <select
-                                        className="us-select"
+                                    <CustomSelect
                                         id="editOptions"
-                                        name="Options"
+                                        ariaLabel="Category"
                                         value={formData.Options}
-                                        onChange={handleChange}
-                                        required
-                                    >
-                                        <option value="SELL">SELL</option>
-                                        <option value="RENT">RENT</option>
-                                        <option value="DONATE">DONATE</option>
-                                        <option value="REQUEST">REQUEST</option>
-                                    </select>
+                                        onChange={(val) => handleChange({ target: { name: 'Options', value: val } })}
+                                        options={CATEGORY_SELECT_OPTIONS}
+                                    />
                                 </div>
                                 <div className="col-6">
                                     <label htmlFor="editStatus" className="form-label small fw-semibold text-secondary">Status</label>
-                                    <select
-                                        className="us-select"
+                                    <CustomSelect
                                         id="editStatus"
-                                        name="status"
+                                        ariaLabel="Status"
                                         value={formData.status}
-                                        onChange={handleChange}
-                                        required
-                                    >
-                                        <option value="AVAILABLE">Available</option>
-                                        <option value="COMPLETED">Completed</option>
-                                    </select>
+                                        onChange={(val) => handleChange({ target: { name: 'status', value: val } })}
+                                        options={STATUS_SELECT_OPTIONS}
+                                    />
                                 </div>
                             </div>
                             <div className="mb-2">

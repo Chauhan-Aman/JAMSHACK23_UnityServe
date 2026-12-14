@@ -1,9 +1,11 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Link, useHistory } from 'react-router-dom';
 import { useAuth } from '../context/auth/AuthContext';
 import ProductContext from '../context/products/ProductContext';
 import { formatPrice, OPTION_META } from '../utils/formatters';
-import { MapPinIcon } from './Icons';
+import { MapPinIcon, UploadIcon } from './Icons';
+import CustomSelect from './CustomSelect';
+import Product from './Product';
 
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -24,6 +26,10 @@ const Sell = (props) => {
     }, [isAuthenticated]);
 
     const [image, setImage] = useState('');
+    const [fileMeta, setFileMeta] = useState(null);
+    const [isDragging, setIsDragging] = useState(false);
+    const [showDetailPreview, setShowDetailPreview] = useState(false);
+    const fileInputRef = useRef(null);
     const [submitting, setSubmitting] = useState(false);
     const [product, setProduct] = useState({
         Product_Name: '',
@@ -38,28 +44,48 @@ const Sell = (props) => {
         Amount: ''
     });
 
-    const convertToBase64 = (e) => {
-        const file = e.target.files && e.target.files[0];
+    const formatFileSize = (bytes) => {
+        if (!bytes) return '';
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
+
+    const processImageFile = (file) => {
         if (!file) return;
 
         if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
             if (props.showAlert) {
                 props.showAlert('Please select a PNG, JPG, or WEBP image', 'danger');
             }
-            e.target.value = '';
+            if (fileInputRef.current) fileInputRef.current.value = '';
             return;
         }
         if (file.size > MAX_IMAGE_BYTES) {
             if (props.showAlert) {
                 props.showAlert('Image size must be 5 MB or less', 'danger');
             }
-            e.target.value = '';
+            if (fileInputRef.current) fileInputRef.current.value = '';
             return;
         }
+        setFileMeta({ name: file.name, size: formatFileSize(file.size) });
         const reader = new FileReader();
         reader.readAsDataURL(file);
         reader.onload = () => setImage(reader.result);
         reader.onerror = (error) => console.log('Error:', error);
+    };
+
+    const convertToBase64 = (e) => {
+        const file = e.target.files && e.target.files[0];
+        processImageFile(file);
+    };
+
+    const clearPhoto = () => {
+        setImage('');
+        setFileMeta(null);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
     };
 
     const handleClick = async (e) => {
@@ -104,6 +130,8 @@ const Sell = (props) => {
                     Amount: ''
                 });
                 setImage('');
+                setFileMeta(null);
+                if (fileInputRef.current) fileInputRef.current.value = '';
                 if (props.showAlert) {
                     props.showAlert('Added Successfully', 'success');
                 }
@@ -126,6 +154,32 @@ const Sell = (props) => {
     };
 
     const previewMeta = OPTION_META[product.Options] || OPTION_META.SELL;
+    const previewProduct = {
+        Product_Name: product.Product_Name || 'Your Product Title',
+        Description: product.Description || 'Brief description of condition, model, and campus handoff details.',
+        image,
+        Options: product.Options || 'SELL',
+        Owner_Name: product.Owner_Name || 'Your Name',
+        College: product.College || 'Your College',
+        Phone: product.Phone || 'XXXXXXXXXX',
+        Email: product.Email || 'student@college.edu',
+        Instagram: product.Instagram,
+        Address: product.Address || 'Campus Pickup Spot',
+        Amount: product.Amount || '0',
+        status: 'AVAILABLE',
+        date: new Date().toISOString()
+    };
+
+    useEffect(() => {
+        if (!showDetailPreview) return;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                setShowDetailPreview(false);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [showDetailPreview]);
 
     return (
         <div className="container py-4">
@@ -161,20 +215,14 @@ const Sell = (props) => {
                                 </button>
                             ))}
                         </div>
-                        <select
+                        <CustomSelect
                             id="cars"
-                            name="Options"
-                            className="us-select"
-                            onChange={onchange}
+                            ariaLabel="Choose:"
+                            placeholder="Select a category"
                             value={product.Options}
-                            required
-                        >
-                            <option value="">Select</option>
-                            <option value="SELL">SELL</option>
-                            <option value="REQUEST">REQUEST</option>
-                            <option value="DONATE">DONATE</option>
-                            <option value="RENT">RENT</option>
-                        </select>
+                            onChange={(val) => onchange({ target: { name: 'Options', value: val } })}
+                            options={CATEGORY_OPTIONS.map((opt) => ({ value: opt, label: opt }))}
+                        />
                         <div className="form-text text-secondary">
                             Donations &amp; requests automatically default to Rs. 0.
                         </div>
@@ -218,30 +266,72 @@ const Sell = (props) => {
                         <label htmlFor="image_upload" className="form-label small fw-semibold text-secondary">
                             Product Photo (optional, max 5 MB)
                         </label>
-                        <div className="us-dropzone">
+                        <div
+                            className={`us-dropzone ${isDragging ? 'is-dragging' : ''}`}
+                            onDragOver={(e) => {
+                                e.preventDefault();
+                                setIsDragging(true);
+                            }}
+                            onDragLeave={() => setIsDragging(false)}
+                            onDrop={(e) => {
+                                e.preventDefault();
+                                setIsDragging(false);
+                                const droppedFile = e.dataTransfer?.files?.[0];
+                                processImageFile(droppedFile);
+                            }}
+                        >
                             <input
+                                ref={fileInputRef}
                                 type="file"
                                 accept=".png, .jpg, .jpeg, .webp"
-                                className="us-input"
+                                className="visually-hidden"
                                 id="image_upload"
                                 onChange={convertToBase64}
                             />
-                            {image && (
-                                <div className="d-flex align-items-center justify-content-between mt-2">
-                                    <img
-                                        src={image}
-                                        alt="Upload preview"
-                                        width={56}
-                                        height={56}
-                                        className="rounded object-fit-cover"
-                                    />
-                                    <button
-                                        type="button"
-                                        className="us-btn-danger-outline py-1 px-2"
-                                        onClick={() => setImage('')}
-                                    >
-                                        Remove Photo
-                                    </button>
+                            {!image ? (
+                                <label htmlFor="image_upload" className="us-dropzone-empty mb-0">
+                                    <span className="us-upload-icon">
+                                        <UploadIcon size={20} />
+                                    </span>
+                                    <div className="small text-white fw-semibold">
+                                        Drag &amp; drop an image here, or browse from your device
+                                    </div>
+                                    <span className="us-btn-outline py-1 px-3 small">
+                                        Choose Photo
+                                    </span>
+                                    <span className="small text-secondary">
+                                        PNG, JPG, or WEBP · Up to 5 MB
+                                    </span>
+                                </label>
+                            ) : (
+                                <div className="us-file-preview-row">
+                                    <div className="d-flex align-items-center gap-3 min-w-0">
+                                        <img
+                                            src={image}
+                                            alt="Upload preview"
+                                            className="us-file-thumb"
+                                        />
+                                        <div className="min-w-0">
+                                            <div className="small fw-semibold text-white text-truncate" style={{ maxWidth: '210px' }}>
+                                                {fileMeta?.name || 'Selected image'}
+                                            </div>
+                                            {fileMeta?.size && (
+                                                <div className="small text-secondary">{fileMeta.size}</div>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <div className="d-flex gap-2">
+                                        <label htmlFor="image_upload" className="us-btn-outline py-1 px-3 small mb-0">
+                                            Change Photo
+                                        </label>
+                                        <button
+                                            type="button"
+                                            className="us-btn-danger-outline py-1 px-2"
+                                            onClick={clearPhoto}
+                                        >
+                                            Remove Photo
+                                        </button>
+                                    </div>
                                 </div>
                             )}
                         </div>
@@ -396,12 +486,67 @@ const Sell = (props) => {
                                     </div>
                                     <div className="small text-secondary">by {product.Owner_Name || 'You'}</div>
                                 </div>
-                                <span className="us-btn-primary py-1 px-3 small">Preview</span>
+                                <button
+                                    type="button"
+                                    className="us-btn-primary py-1 px-3 small"
+                                    onClick={() => setShowDetailPreview(true)}
+                                >
+                                    Preview Details
+                                </button>
                             </div>
                         </div>
                     </article>
                 </aside>
             </div>
+
+            {showDetailPreview && (
+                <div
+                    className="modal fade show d-block"
+                    tabIndex="-1"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="sellPreviewModalLabel"
+                    style={{ backgroundColor: 'rgba(0, 0, 0, 0.78)' }}
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setShowDetailPreview(false);
+                        }
+                    }}
+                >
+                    <div className="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+                        <div className="modal-content us-card border border-success border-opacity-50 text-white">
+                            <div className="modal-header border-secondary border-opacity-25">
+                                <div>
+                                    <h5 className="modal-title fw-bold mb-0" id="sellPreviewModalLabel">
+                                        Full Listing Preview
+                                    </h5>
+                                    <span className="small text-secondary">
+                                        This is how students will see your listing page once published.
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="btn-close btn-close-white"
+                                    aria-label="Close"
+                                    onClick={() => setShowDetailPreview(false)}
+                                />
+                            </div>
+                            <div className="modal-body p-3 p-md-4">
+                                <Product product={previewProduct} isPreview />
+                            </div>
+                            <div className="modal-footer border-secondary border-opacity-25">
+                                <button
+                                    type="button"
+                                    className="us-btn-outline"
+                                    onClick={() => setShowDetailPreview(false)}
+                                >
+                                    Close Preview
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

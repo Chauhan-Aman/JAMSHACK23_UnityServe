@@ -5,6 +5,7 @@ import ProductContext from '../context/products/ProductContext';
 import Buyitem from './Buyitem';
 import Spinner from './Spinner';
 import { PlusIcon, SearchIcon } from './Icons';
+import CustomSelect from './CustomSelect';
 
 const ROUTE_OPTION_MAP = {
     '/marketplace/all': 'ALL',
@@ -107,6 +108,17 @@ const MarketPlace = () => {
         return sorted;
     }, [allProducts, activeOption, hideCompleted, selectedCollege, debouncedSearch, sortBy]);
 
+    const collegeOptions = useMemo(() => [
+        { value: 'ALL', label: 'All Campuses' },
+        ...colleges.map((college) => ({ value: college, label: college }))
+    ], [colleges]);
+
+    const sortOptions = [
+        { value: 'newest', label: 'Newest First' },
+        { value: 'price_asc', label: 'Price: Low to High' },
+        { value: 'price_desc', label: 'Price: High to Low' }
+    ];
+
     return (
         <div className="container py-4">
             {/* Guest Conversion Banner */}
@@ -176,32 +188,21 @@ const MarketPlace = () => {
                     </div>
 
                     <div className="col-sm-6 col-md-3">
-                        <select
-                            className="us-select"
-                            aria-label="Filter by college"
+                        <CustomSelect
+                            ariaLabel="Filter by college"
                             value={selectedCollege}
-                            onChange={(e) => setSelectedCollege(e.target.value)}
-                        >
-                            <option value="ALL">All Campuses</option>
-                            {colleges.map((college) => (
-                                <option key={college} value={college}>
-                                    {college}
-                                </option>
-                            ))}
-                        </select>
+                            onChange={setSelectedCollege}
+                            options={collegeOptions}
+                        />
                     </div>
 
                     <div className="col-sm-6 col-md-2">
-                        <select
-                            className="us-select"
-                            aria-label="Sort listings"
+                        <CustomSelect
+                            ariaLabel="Sort listings"
                             value={sortBy}
-                            onChange={(e) => setSortBy(e.target.value)}
-                        >
-                            <option value="newest">Newest First</option>
-                            <option value="price_asc">Price: Low to High</option>
-                            <option value="price_desc">Price: High to Low</option>
-                        </select>
+                            onChange={setSortBy}
+                            options={sortOptions}
+                        />
                     </div>
 
                     <div className="col-md-2 d-flex align-items-center justify-content-md-end gap-2">

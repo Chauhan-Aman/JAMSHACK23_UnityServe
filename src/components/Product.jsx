@@ -3,17 +3,17 @@ import { Link } from 'react-router-dom';
 import { formatPrice, formatRelativeDate, OPTION_META } from '../utils/formatters';
 import { ArrowLeftIcon, CopyIcon, MapPinIcon, ShieldIcon } from './Icons';
 
-const Product = ({ product }) => {
+const Product = ({ product, isPreview = false }) => {
     const [copiedField, setCopiedField] = useState('');
     const meta = OPTION_META[product.Options] || OPTION_META.SELL;
     const isCompleted = product.status === 'COMPLETED';
     const hasImage = Boolean(product.image);
 
     useEffect(() => {
-        if (product?.Product_Name) {
+        if (!isPreview && product?.Product_Name) {
             document.title = `${product.Product_Name} — UnityServe`;
         }
-    }, [product]);
+    }, [isPreview, product]);
 
     const handleCopy = async (label, value) => {
         if (!value || !navigator.clipboard) return;
@@ -31,13 +31,15 @@ const Product = ({ product }) => {
         : `mailto:${product.Email}`;
 
     return (
-        <div className="container py-4">
-            <div className="mb-3">
-                <Link to="/marketplace/all" className="us-btn-outline py-1 px-3 small">
-                    <ArrowLeftIcon size={15} />
-                    <span>Back to Marketplace</span>
-                </Link>
-            </div>
+        <div className={isPreview ? '' : 'container py-4'}>
+            {!isPreview && (
+                <div className="mb-3">
+                    <Link to="/marketplace/all" className="us-btn-outline py-1 px-3 small">
+                        <ArrowLeftIcon size={15} />
+                        <span>Back to Marketplace</span>
+                    </Link>
+                </div>
+            )}
 
             <div className="us-detail-grid">
                 {/* Left: Product Showcase */}
